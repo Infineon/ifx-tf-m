@@ -27,7 +27,8 @@ endif()
 if(CONFIG_TFM_FLOAT_ABI STREQUAL "hard")
     set(_IFX_CS_FP "hard")
 else()
-    set(_IFX_CS_FP "softfp")
+    # TF-M does not support softfp FP ABI
+    set(_IFX_CS_FP "soft")
 endif()
 
 target_link_libraries(ifx_mbedtls_acceleration
@@ -36,6 +37,14 @@ target_link_libraries(ifx_mbedtls_acceleration
         ${IFX_CRYPTOSUITE_LIB_PATH}/lib/${_IFX_CS_ENUM}-noshortchar-${_IFX_CS_FP}/CS.lib
         ${IFX_CRYPTOSUITE_LIB_PATH}/lib/${_IFX_CS_ENUM}-noshortchar-${_IFX_CS_FP}/CS-Secure.lib
 )
+
+if(CMAKE_C_COMPILER_ID STREQUAL "IAR")
+    # Suppress IAR linker warning Lt010 "Inconsistent enum container size"
+    target_link_options(ifx_mbedtls_acceleration
+        INTERFACE
+            --diag_suppress=Lt010
+    )
+endif()
 
 target_include_directories(ifx_mbedtls_acceleration
     PUBLIC

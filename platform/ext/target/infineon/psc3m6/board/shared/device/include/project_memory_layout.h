@@ -160,6 +160,15 @@ extern "C" {
 
 
 /*******************************************************************************
+******************************** Shared memory *********************************
+*******************************************************************************/
+#define IFX_CM33_NS_SHARED_MEMORY_OFFSET            CYMEM_CM33_0_m33ns_shm_data_OFFSET
+#define IFX_CM33_NS_SHARED_MEMORY_ADDR              CYMEM_CM33_0_m33ns_shm_data_START
+#define IFX_CM33_NS_SHARED_MEMORY_SIZE              CYMEM_CM33_0_m33ns_shm_data_SIZE
+#define IFX_CM33_NS_SHARED_MEMORY_LOCATION          CYMEM_CM33_0_m33ns_shm_data_LOCATION
+
+
+/*******************************************************************************
 ******************************** Tests regions *********************************
 *******************************************************************************/
 

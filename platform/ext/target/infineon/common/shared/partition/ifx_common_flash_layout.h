@@ -9,6 +9,18 @@
 #include "config_tfm.h"
 #include "project_memory_layout.h"
 
+/* SRF places its NSPE request pool into the NS shared memory (.cy_sharedmem)
+ * region, so a platform enabling SRF must define that region. */
+#if defined(IFX_MTB_SRF) && !defined(IFX_CM33_NS_SHARED_MEMORY_ADDR)
+#error "IFX_MTB_SRF requires IFX_CM33_NS_SHARED_MEMORY_ADDR to be defined"
+#endif
+
+
+/*******************************************************************************
+************************************** PS **************************************
+*******************************************************************************/
+
+
 #ifdef TFM_PARTITION_PROTECTED_STORAGE
 #ifndef IFX_TFM_PS_LOCATION
 #error "IFX_TFM_PS_LOCATION is not defined"

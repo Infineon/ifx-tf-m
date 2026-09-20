@@ -1,4 +1,30 @@
-IMPROVEMENT: Add PSC3M6 docs
+# PSC3M6 TF-M specifics
+## Default configuration
+TF-M is configured by default with the following settings:
+| Description                        | Configuration option                   | PSC3M6         |
+| ---------------------------------- | -------------------------------------- | -------------- |
+| Profile                            | TFM_PROFILE                            | profile_medium |
+| Crypto partition                   | TFM_PARTITION_CRYPTO                   | ON             |
+| Use Crypto accelerator             | IFX_MBEDTLS_ACCELERATION_ENABLED       | ON             |
+| Use Crypto suite                   | IFX_CRYPTOSUITE_ENABLED                | ON             |
+| Firmware Update partition          | TFM_PARTITION_FIRMWARE_UPDATE          | OFF            |
+| Initial Attestation partition      | TFM_PARTITION_INITIAL_ATTESTATION      | ON             |
+| Internal Trusted Storage partition | TFM_PARTITION_INTERNAL_TRUSTED_STORAGE | ON             |
+| Platform partition                 | TFM_PARTITION_PLATFORM                 | ON             |
+| Protected Storage partition        | TFM_PARTITION_PROTECTED_STORAGE        | ON             |
+| Isolation Level                    | TFM_ISOLATION_LEVEL                    | 3              |
+| Fault Injection Hardening          | TFM_FIH_PROFILE                        | HIGH           |
+| MTB SRF Support                    | IFX_MTB_SRF                            | ON             |
+
+The Infineon Mbed TLS acceleration library version used by PSC3M6 is
+`release-v3.100.0`.
+
+Default configuration of TF-M should be run after the Bootloader (MCUBoot) in
+secure boot. In case TF-M is run after the Flash Boot without the secure boot,
+update BL2_HEADER_SIZE in makefile of secure project:
+```makefile
+TFM_CONFIGURE_EXT_OPTIONS += -DBL2_HEADER_SIZE=0
+```
 
 ---
 © 2026, Infineon Technologies AG, or an affiliate of Infineon
