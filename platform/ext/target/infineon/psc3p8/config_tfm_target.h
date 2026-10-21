@@ -19,20 +19,14 @@
 #include "ifx_spe_config.h"
 #endif
 
+/* Feature dependencies shared by all Infineon platforms */
+#include "config_tfm_target_ifx_common_features.h"
+
 /* Use MPC memory configuration provided by Memory Configurator */
 #define IFX_MEMORY_CONFIGURATOR_MPC_CONFIG
 
 /* Use SAU memory configuration provided by Memory Configurator */
 #define IFX_MEMORY_CONFIGURATOR_SAU_CONFIG
-
-#ifndef ITS_BUF_SIZE
-/*
- * Size of the ITS internal data transfer buffer
- * (Default to the max asset size so that all requests can be handled in one iteration.)
- * It should speed up operations and reduce number of erase cycles.
- */
-#define ITS_BUF_SIZE                            ITS_MAX_ASSET_SIZE
-#endif
 
 #ifndef CONFIG_TFM_NS_AGENT_TZ_STACK_SIZE
 #define CONFIG_TFM_NS_AGENT_TZ_STACK_SIZE       0x700
@@ -42,55 +36,23 @@
 #define SECURE_TEST_PARTITION_STACK_SIZE        0x1200
 #endif
 
-#if defined(TEST_NS_IFX_IRQ_TEST_MASKED) && (TEST_NS_IFX_IRQ_TEST_MASKED == 1)
-/* Mask Non-Secure interrupts when executing in secure state */
-#define CONFIG_TFM_SECURE_THREAD_MASK_NS_INTERRUPT          1
-#elif defined(TEST_NS_IFX_IRQ_TEST_UNMASKED) && (TEST_NS_IFX_IRQ_TEST_UNMASKED == 1)
-/* Do not mask Non-Secure interrupts when executing in secure state. */
-#define CONFIG_TFM_SECURE_THREAD_MASK_NS_INTERRUPT          0
-#endif /* defined(TEST_NS_IFX_IRQ_TEST_MASKED) && (TEST_NS_IFX_IRQ_TEST_MASKED == 1) */
-
-/* Code coverage requires more stack */
-#if TEST_NS_IFX_CODE_COVERAGE
-/* The stack size of the TFM Platform Partition */
-#ifndef PLATFORM_SP_STACK_SIZE
-#define PLATFORM_SP_STACK_SIZE          0x1000
-#elif PLATFORM_SP_STACK_SIZE < 0x1000
-#warning "TFM Platform Service stack size PLATFORM_SP_STACK_SIZE too small, increased to 0x1000"
-#undef PLATFORM_SP_STACK_SIZE
-#define PLATFORM_SP_STACK_SIZE          0x1000
+/* wolfCrypt PQC operations require a larger Crypto engine buffer. */
+#if IFX_WOLFCRYPTO_ENABLED
+#ifndef CRYPTO_ENGINE_BUF_SIZE
+#define CRYPTO_ENGINE_BUF_SIZE          0x8000
+#elif CRYPTO_ENGINE_BUF_SIZE < 0x8000
+#warning "CRYPTO_ENGINE_BUF_SIZE too small, increased to 0x8000"
+#undef CRYPTO_ENGINE_BUF_SIZE
+#define CRYPTO_ENGINE_BUF_SIZE          0x8000
 #endif
-
-/* The stack size of the Attestation partition */
-#ifndef ATTEST_STACK_SIZE
-#define ATTEST_STACK_SIZE                      0x1000
-#elif ATTEST_STACK_SIZE < 0x1000
-#warning "Attestation partition stack size ATTEST_STACK_SIZE too small, increased to 0x1000"
-#undef ATTEST_STACK_SIZE
-#define ATTEST_STACK_SIZE                      0x1000
-#endif
-#endif /* TEST_NS_IFX_CODE_COVERAGE */
-
-/* Set the initial attestation token profile */
-#if (!ATTEST_TOKEN_PROFILE_PSA_IOT_1) && \
-	(!ATTEST_TOKEN_PROFILE_PSA_2_0_0) && \
-	(!ATTEST_TOKEN_PROFILE_ARM_CCA)
-#define ATTEST_TOKEN_PROFILE_PSA_2_0_0         1
-#endif
+#endif /* IFX_WOLFCRYPTO_ENABLED */
 
 /* The stack size of the TFM Platform Partition  */
 #ifndef PLATFORM_SP_STACK_SIZE
 #define PLATFORM_SP_STACK_SIZE          0x540
 #endif
 
-#ifndef LOG_PRIV_BUFFER_SIZE
-/* Buffer size used by tfm_log.h API. */
-#define LOG_PRIV_BUFFER_SIZE                    64U
-#endif
-
-#ifndef LOG_UNPRIV_BUFFER_SIZE
-/* Buffer size used by tfm_log_unpriv.h API. */
-#define LOG_UNPRIV_BUFFER_SIZE                  64U
-#endif
+/* Common defaults for anything not set above */
+#include "config_tfm_target_ifx_common_defaults.h"
 
 #endif /* CONFIG_TFM_TARGET_H */

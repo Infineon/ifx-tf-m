@@ -47,10 +47,9 @@
 #endif
 
 /**
- * \brief Static buffer containing the string describing the TF-PSA-Crypto version. TF-PSA-Crypto
- *        guarantees that the string will never be greater than 20 bytes
+ * \brief Static buffer containing the string describing the TF-PSA-Crypto version.
  */
-static char tfpsacrypto_version_full[20];
+static char tfpsacrypto_version_full[sizeof(TF_PSA_CRYPTO_VERSION_STRING_FULL)];
 
 /**
  * \brief Static buffer to be used by Mbed Crypto for memory allocations

@@ -7,6 +7,11 @@ with the PSA Certified guidelines. Thus, TF-M allows relevant chips and devices 
 
 ## Changelog
 
+### v2.3.500
+* Add support for PQC.
+* Add crypto acceleration via ifx-tf-psa-crypto.
+* Updated PSE84 TF-M version to 2.3.0.
+
 ### v2.3.400
 * Add support for PSC3M8/PSC3P8 devices.
 

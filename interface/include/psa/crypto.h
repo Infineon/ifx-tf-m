@@ -4448,6 +4448,116 @@ psa_status_t psa_key_agreement(mbedtls_svc_key_id_t private_key,
                                mbedtls_svc_key_id_t *key);
 /**@}*/
 
+/** \defgroup kem Key encapsulation
+ * @{
+ */
+
+/** Perform a key encapsulation operation.
+ *
+ * This generates a shared secret and the corresponding ciphertext using the
+ * public part of \p key, and imports the shared secret as a new key
+ * according to \p attributes.
+ *
+ * \param[in] key                Identifier of the key to use for the
+ *                                encapsulation. It must allow the usage
+ *                                #PSA_KEY_USAGE_ENCRYPT and the algorithm
+ *                                \p alg.
+ * \param alg                    The key encapsulation algorithm to use
+ *                                (an PSA_ALG_XXX value such that
+ *                                PSA_ALG_IS_KEY_ENCAPSULATION(\p alg) is true).
+ * \param[in] attributes         The attributes for the shared secret key to
+ *                                be created.
+ * \param[out] output_key        On success, an identifier for the shared
+ *                                secret imported as a new key.
+ *                                #PSA_KEY_ID_NULL on failure.
+ * \param[out] ciphertext        Buffer where the ciphertext is to be written.
+ * \param ciphertext_size        Size of the \p ciphertext buffer in bytes.
+ * \param[out] ciphertext_length On success, the number of bytes written to
+ *                                \p ciphertext.
+ *
+ * \retval #PSA_SUCCESS
+ *         Success.
+ * \retval #PSA_ERROR_BAD_STATE
+ *         The library has not been previously initialized by psa_crypto_init().
+ * \retval #PSA_ERROR_INVALID_HANDLE
+ *         \p key is not a valid key identifier.
+ * \retval #PSA_ERROR_NOT_PERMITTED
+ *         \p key does not have the #PSA_KEY_USAGE_ENCRYPT flag, or it does
+ *         not permit the requested algorithm.
+ * \retval #PSA_ERROR_INVALID_ARGUMENT
+ *         \p alg is not a key encapsulation algorithm, \p key is not
+ *         compatible with \p alg, or the attributes in \p attributes are
+ *         not valid.
+ * \retval #PSA_ERROR_NOT_SUPPORTED
+ *         \p alg is not supported, or \p key is not supported for use with
+ *         \p alg.
+ * \retval #PSA_ERROR_BUFFER_TOO_SMALL
+ *         The size of the \p ciphertext buffer is too small.
+ * \retval #PSA_ERROR_INSUFFICIENT_MEMORY \emptydescription
+ * \retval #PSA_ERROR_COMMUNICATION_FAILURE \emptydescription
+ * \retval #PSA_ERROR_HARDWARE_FAILURE \emptydescription
+ * \retval #PSA_ERROR_CORRUPTION_DETECTED \emptydescription
+ */
+psa_status_t psa_encapsulate(mbedtls_svc_key_id_t key,
+                             psa_algorithm_t alg,
+                             const psa_key_attributes_t *attributes,
+                             mbedtls_svc_key_id_t *output_key,
+                             uint8_t *ciphertext,
+                             size_t ciphertext_size,
+                             size_t *ciphertext_length);
+
+/** Perform a key decapsulation operation.
+ *
+ * This recovers the shared secret from \p ciphertext using the private part
+ * of \p key, and imports the shared secret as a new key according to
+ * \p attributes.
+ *
+ * \param[in] key                Identifier of the key to use for the
+ *                                decapsulation. It must allow the usage
+ *                                #PSA_KEY_USAGE_DECRYPT and the algorithm
+ *                                \p alg.
+ * \param alg                    The key encapsulation algorithm to use
+ *                                (an PSA_ALG_XXX value such that
+ *                                PSA_ALG_IS_KEY_ENCAPSULATION(\p alg) is true).
+ * \param[in] ciphertext         Buffer containing the ciphertext produced by
+ *                                a matching call to psa_encapsulate().
+ * \param ciphertext_length      Size of the \p ciphertext buffer in bytes.
+ * \param[in] attributes         The attributes for the shared secret key to
+ *                                be created.
+ * \param[out] output_key        On success, an identifier for the shared
+ *                                secret imported as a new key.
+ *                                #PSA_KEY_ID_NULL on failure.
+ *
+ * \retval #PSA_SUCCESS
+ *         Success.
+ * \retval #PSA_ERROR_BAD_STATE
+ *         The library has not been previously initialized by psa_crypto_init().
+ * \retval #PSA_ERROR_INVALID_HANDLE
+ *         \p key is not a valid key identifier.
+ * \retval #PSA_ERROR_NOT_PERMITTED
+ *         \p key does not have the #PSA_KEY_USAGE_DECRYPT flag, or it does
+ *         not permit the requested algorithm.
+ * \retval #PSA_ERROR_INVALID_ARGUMENT
+ *         \p alg is not a key encapsulation algorithm, \p key is not
+ *         compatible with \p alg, \p ciphertext is not valid for \p alg, or
+ *         the attributes in \p attributes are not valid.
+ * \retval #PSA_ERROR_NOT_SUPPORTED
+ *         \p alg is not supported, or \p key is not supported for use with
+ *         \p alg.
+ * \retval #PSA_ERROR_INSUFFICIENT_MEMORY \emptydescription
+ * \retval #PSA_ERROR_COMMUNICATION_FAILURE \emptydescription
+ * \retval #PSA_ERROR_HARDWARE_FAILURE \emptydescription
+ * \retval #PSA_ERROR_CORRUPTION_DETECTED \emptydescription
+ */
+psa_status_t psa_decapsulate(mbedtls_svc_key_id_t key,
+                             psa_algorithm_t alg,
+                             const uint8_t *ciphertext,
+                             size_t ciphertext_length,
+                             const psa_key_attributes_t *attributes,
+                             mbedtls_svc_key_id_t *output_key);
+
+/**@}*/
+
 /** \defgroup random Random generation
  * @{
  */

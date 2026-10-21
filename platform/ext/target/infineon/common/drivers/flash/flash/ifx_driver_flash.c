@@ -208,6 +208,27 @@ static int32_t ifx_driver_flash_program_data(IFX_FDF_ARGS(uint32_t addr,
         (void)memcpy((uint8_t *)prog_buf + offset, data_ptr, chunk_size);
 
         cy_en_status = Cy_Flash_ProgramRow(row_address, prog_buf);
+
+#if IFX_FLASH_RWW_WORKAROUND_ENABLED
+        /* On some devices, the BootROM can report a transient verification
+         * error after a valid program, thus we implement a verification retry
+         * mechanism as a read-while-write (RWW) workaround.
+         *
+         * IMPROVEMENT: Remove this workaround once the underlying BootROM
+         * issue is resolved, see MXSV2BOOT-8770. */
+        if (cy_en_status == CY_FLASH_DRV_ERR_UNC) {
+            for (uint32_t verify_attempt = 0U; verify_attempt < 100U; verify_attempt++) {
+                Cy_SysLib_Delay(1U);
+                if (memcmp((const uint8_t *)FLASH_SBUS_ALIAS_ADDRESS(row_address),
+                           (const uint8_t *)prog_buf,
+                           CY_FLASH_SIZEOF_ROW) == 0) {
+                    cy_en_status = CY_FLASH_DRV_SUCCESS;
+                    break;
+                }
+            }
+        }
+#endif /* IFX_FLASH_RWW_WORKAROUND_ENABLED */
+
         Cy_SysLib_ExitCriticalSection(interrupt_state);
         if (cy_en_status != CY_FLASH_DRV_SUCCESS) {
             break;

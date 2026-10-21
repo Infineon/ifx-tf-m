@@ -249,6 +249,9 @@ static psa_status_t tfm_crypto_api_dispatcher(psa_invec in_vec[],
     case TFM_CRYPTO_GROUP_ID_KEY_DERIVATION:
         return tfm_crypto_key_derivation_interface(in_vec, out_vec,
                                                    &encoded_key);
+    case TFM_CRYPTO_GROUP_ID_KEM:
+        return tfm_crypto_kem_interface(in_vec, in_len, out_vec, out_len,
+                                        &encoded_key);
     case TFM_CRYPTO_GROUP_ID_RANDOM:
         return tfm_crypto_random_interface(in_vec, out_vec);
     default:

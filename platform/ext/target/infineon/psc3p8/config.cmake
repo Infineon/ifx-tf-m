@@ -61,13 +61,24 @@ set(IFX_SE_RT_SERVICES_UTILS_ENABLED        OFF)
 
 set(IFX_MBEDTLS_ACCELERATION_LIB_PATH       "DOWNLOAD"  CACHE PATH      "Path to Infineon MBEDTLS Acceleration library (or DOWNLOAD to fetch automatically)")
 set(IFX_MBEDTLS_ACCELERATION_LIB_GIT_REMOTE "https://github.com/Infineon/cy-mbedtls-acceleration" CACHE STRING "The URL (or path) to retrieve MBEDTLS Acceleration from.")
-set(IFX_MBEDTLS_ACCELERATION_LIB_VERSION    "release-v3.1.0" CACHE STRING "The version of Infineon MBEDTLS Acceleration library to use")
+set(IFX_MBEDTLS_ACCELERATION_LIB_VERSION    "release-v3.2.0" CACHE STRING "The version of Infineon MBEDTLS Acceleration library to use")
 set(IFX_MBEDTLS_ACCELERATOR_VALID_TYPES     "CRYPTOLITE")
 set(IFX_MBEDTLS_ACCELERATOR_TYPE            "CRYPTOLITE" CACHE STRING   "Specifies type of accelerator for a project")
 set(IFX_MBEDTLS_ACCELERATION_ENABLED        ON           CACHE BOOL     "Enable crypto accelerator")
 set(IFX_MBEDTLS_ACCELERATION_PATCH_DIR      "${IFX_PLATFORM_SOURCE_DIR}/libs/ifx_mbedtls_acceleration/patch" CACHE STRING "Path to mbedtls patches")
+
 set(IFX_CRYPTOLITE_PSA_PATH                 "mbedtls_PSA/mbedtls_psa_MXCryptolite" CACHE STRING "Path to Cryptolite PSA implementation")
 set(IFX_CRYPTOLITE_INCLUDE_SHA              ON)
+
+set(IFX_WOLFCRYPTO_LIB_PATH                 "DOWNLOAD"   CACHE PATH     "Path to IFX wolfcrypto library (or DOWNLOAD to fetch automatically)")
+set(IFX_WOLFCRYPTO_LIB_GIT_REMOTE           "https://github.com/Infineon/ifx-wolfcrypto.git" CACHE STRING "The URL (or path) to retrieve IFX wolfcrypto from.")
+set(IFX_WOLFCRYPTO_LIB_VERSION              "release-v5.9.3" CACHE STRING  "The version of IFX wolfcrypto library to use")
+if(IFX_WOLFCRYPTO_ENABLED)
+    # This device has limited memory thus only a subset of wolfCrypt algorithms is enabled by default
+    set(IFX_WOLFCRYPTO_MLDSA_65_ENABLED     OFF          CACHE BOOL     "Enable wolfCrypt ML-DSA-65")
+    set(IFX_WOLFCRYPTO_MLDSA_87_ENABLED     OFF          CACHE BOOL     "Enable wolfCrypt ML-DSA-87")
+    set(IFX_WOLFCRYPTO_MLKEM_1024_ENABLED   OFF          CACHE BOOL     "Enable wolfCrypt ML-KEM-1024")
+endif()
 
 if(IFX_MBEDTLS_ACCELERATION_ENABLED)
     set(IFX_CRYPTOSUITE_ENABLED             ON           CACHE BOOL      "Enable cryptosuite accelerator")

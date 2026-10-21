@@ -1,0 +1,26 @@
+diff --git a/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h b/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
+index 826ba88..e801ad0 100644
+--- a/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
++++ b/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
+@@ -39,10 +39,16 @@
+ #if defined(IFX_PSA_WOLFCRYPTO_PRESENT)
+ 
+-/* Pull in the wolfCrypt build configuration (user_settings.h / settings.h)
+- * so that the HAVE_DILITHIUM / WOLFSSL_HAVE_MLKEM capability macros and the
+- * per-parameter-set exclusions are visible here. */
+-#include <wolfssl/wolfcrypt/settings.h>
+-
++/* The TF-M integration currently enables the complete ML-DSA driver API.
++ * Keep these driver capabilities independent of wolfSSL user_settings.h so
++ * including this header cannot alter unrelated TF-PSA-Crypto operations. */
++#define IFX_PSA_WOLFCRYPTO_MLDSA_SIGN
++#define IFX_PSA_WOLFCRYPTO_MLDSA_SIGN_CONTEXT
++#define IFX_PSA_WOLFCRYPTO_MLDSA_VERIFY
++#define IFX_PSA_WOLFCRYPTO_MLDSA_VERIFY_CONTEXT
++#define IFX_PSA_WOLFCRYPTO_MLDSA_KEY_GENERATION
++#define IFX_PSA_WOLFCRYPTO_MLDSA_PUBLIC_KEY_EXPORT
++#define IFX_PSA_WOLFCRYPTO_MLDSA_IMPORT
++
+ #if defined(__cplusplus)
+ extern "C" {
+ #endif

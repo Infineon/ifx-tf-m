@@ -89,6 +89,9 @@ if("SMIF_XIP" IN_LIST IFX_PLATFORM_DRIVERS_LIST)
     set(IFX_SMIF_XIP_DRIVER_ENABLED         ON          CACHE BOOL      "Enable building smif xip driver source files")
 endif()
 
+# IMPROVEMENT: (MXSV2BOOT-8770) Remove this option once the underlying BootROM issue is resolved
+set(IFX_FLASH_RWW_WORKAROUND_ENABLED        OFF         CACHE BOOL      "Enable verification retry workaround for transient BootROM program errors")
+
 ################################### Platform ###################################
 
 set(CONFIG_TFM_ENABLE_FP                    ON          CACHE BOOL      "Enable FPU (Floating Point Unit)")
@@ -112,10 +115,26 @@ set(PLATFORM_EXCEPTION_INFO                 ${IFX_FAULTS_INFO_DUMP} CACHE BOOL  
 
 ################################# Dependencies #################################
 
-set(TF_PSA_CRYPTO_FORCE_PATCH               ON          CACHE BOOL      "Always apply TF-PSA-Crypto patches")
-set(PLATFORM_TF_PSA_CRYPTO_PATCH_DIR "${CMAKE_CURRENT_LIST_DIR}/libs/tf-psa-crypto/patch" CACHE PATH "Path to Infineon platform-specific tf-psa-crypto patches")
+set(CMSIS_GIT_REMOTE                        "https://github.com/Infineon/cmsis.git" CACHE STRING "The URL to retrieve CMSIS from")
+set(CMSIS_TAG                               "release-v6.1.1" CACHE STRING "The version of CMSIS to use")
+set(CMSIS_PATCH_DIR                         "${CMAKE_CURRENT_LIST_DIR}/libs/cmsis/patch" CACHE PATH "Path to Infineon CMSIS patches")
+# Infineon CMSIS stores its components directly at the repository root.
+set(CMSIS_SOURCE_SUBDIR                     "" CACHE STRING "Path to CMSIS components relative to CMSIS_PATH")
 
-set(IFX_MBEDTLS_ACCELERATION_ENABLED         OFF        CACHE BOOL      "Enable crypto accelerator")
+set(TF_PSA_CRYPTO_PATH                      "DOWNLOAD"  CACHE PATH      "Path to TF-PSA-Crypto (or DOWNLOAD to fetch automatically")
+set(TF_PSA_CRYPTO_VERSION                   "release-v1.2.100" CACHE STRING "The version of TF-PSA-Crypto to use")
+set(TF_PSA_CRYPTO_GIT_REMOTE                "https://github.com/Infineon/ifx-tf-psa-crypto" CACHE STRING "The URL to retrieve TF-PSA-Crypto from.")
+set(TF_PSA_CRYPTO_FORCE_PATCH               ON          CACHE BOOL      "Always apply TF-PSA-Crypto patches")
+set(TF_PSA_CRYPTO_PATCH_DIR                 "${CMAKE_CURRENT_LIST_DIR}/libs/tf-psa-crypto/patch" CACHE PATH "Path to Infineon TF-PSA-Crypto patches")
+
+set(IFX_MBEDTLS_ACCELERATION_ENABLED        OFF        CACHE BOOL      "Enable crypto accelerator")
+set(IFX_WOLFCRYPTO_ENABLED                  OFF        CACHE BOOL      "Enable wolfcrypto transparent driver acceleration")
+if(IFX_WOLFCRYPTO_ENABLED)
+    set(IFX_WOLFCRYPTO_MLDSA_44_ENABLED     ON         CACHE BOOL      "Enable wolfCrypt ML-DSA-44")
+    set(IFX_WOLFCRYPTO_MLDSA_65_ENABLED     ON         CACHE BOOL      "Enable wolfCrypt ML-DSA-65")
+    set(IFX_WOLFCRYPTO_MLDSA_87_ENABLED     ON         CACHE BOOL      "Enable wolfCrypt ML-DSA-87")
+    set(IFX_WOLFCRYPTO_MLKEM_1024_ENABLED   ON         CACHE BOOL      "Enable wolfCrypt ML-KEM-1024")
+endif()
 
 if(IFX_CRYPTO_SE_RT)
     set(MBEDTLS_PSA_CRYPTO_PLATFORM_FILE    "${IFX_COMMON_SOURCE_DIR}/libs/tf-psa-crypto/ifx_crypto_platform.h")

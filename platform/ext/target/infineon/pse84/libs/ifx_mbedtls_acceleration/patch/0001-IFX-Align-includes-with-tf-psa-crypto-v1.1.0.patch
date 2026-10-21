@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000001 Mon Sep 17 00:00:00 2001
+From: IFX <ifx@infineon.com>
+Date: Wed, 22 Apr 2026 00:00:00 +0000
+Subject: [PATCH] IFX: Align includes with tf-psa-crypto v1.1.0
+
+tf-psa-crypto v1.1.0 renamed mbedtls/build_info.h to
+tf-psa-crypto/build_info.h and moved legacy low-level headers
+(ecp.h, aes.h, ...) under mbedtls/private/.
+
+Since release-v3.2.0 (build 1993) upstream selects the header layout
+on IFX_TF_PSA_CRYPTO in nearly all files reached by the TF-M build
+(ifx_cryptolite_common.h, ifx_cryptolite_transparent_functions.h,
+ifx_cryptolite_config.h, ifx_mxcrypto_config.h,
+ifx_mxcrypto_transparent_key_agreement.c), and TF-M defines that
+macro for the ifx_mbedtls_acceleration target and every TF-PSA-Crypto
+TU. Only crypto_common.h still includes the removed
+mbedtls/build_info.h unconditionally, so wrap it the same way.
+
+---
+ mbedtls_MXCRYPTO/crypto_common.h | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/mbedtls_MXCRYPTO/crypto_common.h b/mbedtls_MXCRYPTO/crypto_common.h
+index 2de7eba..d8adfa5 100644
+--- a/mbedtls_MXCRYPTO/crypto_common.h
++++ b/mbedtls_MXCRYPTO/crypto_common.h
+@@ -31,7 +31,11 @@
+ #if !defined(CRYPTO_COMMON_H)
+ #define CRYPTO_COMMON_H
+ 
+-#include "mbedtls/build_info.h"
++#if defined(IFX_TF_PSA_CRYPTO)
++#include "tf-psa-crypto/build_info.h"
++#else
++#include "mbedtls/build_info.h"
++#endif
+ /* To use mbedtls platform defined memory functions define IFX_USE_MBEDTLS_PLATFORM_C
+    Otherwise stdlib memory functions are used. This abstraction allows user to allocate
+    separate memory region for acceleration drivers.
+--
+2.47.0.windows.2

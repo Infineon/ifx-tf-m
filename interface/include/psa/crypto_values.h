@@ -730,6 +730,36 @@
  */
 #define PSA_DH_FAMILY_RFC7919            ((psa_dh_family_t) 0x03)
 
+/** ML-DSA key pair: both the private and public key.
+ *
+ * The size of an ML-DSA key is the parameter set "strength", i.e. the
+ * `bits` attribute is 44, 65 or 87.
+ */
+#define PSA_KEY_TYPE_ML_DSA_KEY_PAIR                ((psa_key_type_t) 0x7002)
+/** ML-DSA public key.
+ *
+ * The size of an ML-DSA key is the parameter set "strength", i.e. the
+ * `bits` attribute is 44, 65 or 87.
+ */
+#define PSA_KEY_TYPE_ML_DSA_PUBLIC_KEY              ((psa_key_type_t) 0x4002)
+/** Whether a key type is an ML-DSA key (pair or public-only). */
+#define PSA_KEY_TYPE_IS_ML_DSA(type)                                    \
+    ((type) == PSA_KEY_TYPE_ML_DSA_PUBLIC_KEY ||                        \
+     (type) == PSA_KEY_TYPE_ML_DSA_KEY_PAIR)
+
+/** ML-KEM key pair: both the decapsulation and encapsulation key.
+ *
+ * The size of an ML-KEM key is the parameter set "strength", i.e. the
+ * `bits` attribute is 512, 768 or 1024.
+ */
+#define PSA_KEY_TYPE_ML_KEM_KEY_PAIR                ((psa_key_type_t) 0x7004)
+/** ML-KEM public (encapsulation) key. */
+#define PSA_KEY_TYPE_ML_KEM_PUBLIC_KEY              ((psa_key_type_t) 0x4004)
+/** Whether a key type is an ML-KEM key (pair or public-only). */
+#define PSA_KEY_TYPE_IS_ML_KEM(type)                                    \
+    ((type) == PSA_KEY_TYPE_ML_KEM_PUBLIC_KEY ||                        \
+     (type) == PSA_KEY_TYPE_ML_KEM_KEY_PAIR)
+
 #define PSA_GET_KEY_TYPE_BLOCK_SIZE_EXPONENT(type)      \
     (((type) >> 8) & 7)
 /** The block size of a block cipher.
@@ -780,6 +810,7 @@
 #define PSA_ALG_CATEGORY_KEY_AGREEMENT          ((psa_algorithm_t) 0x09000000)
 #define PSA_ALG_CATEGORY_XOF                    ((psa_algorithm_t) 0x0d000000)
 #define PSA_ALG_CATEGORY_KEY_WRAP               ((psa_algorithm_t) 0x0B000000)
+#define PSA_ALG_CATEGORY_KEY_ENCAPSULATION      ((psa_algorithm_t) 0x0c000000)
 
 /** Whether an algorithm is vendor-defined.
  *
@@ -867,6 +898,25 @@
  */
 #define PSA_ALG_IS_KEY_AGREEMENT(alg)                                   \
     (((alg) & PSA_ALG_CATEGORY_MASK) == PSA_ALG_CATEGORY_KEY_AGREEMENT)
+
+/** Whether the specified algorithm is a key-encapsulation algorithm.
+ *
+ * \param alg An algorithm identifier (value of type #psa_algorithm_t).
+ *
+ * \return 1 if \p alg is a key-encapsulation algorithm, 0 otherwise.
+ *         This macro may return either 0 or 1 if \p alg is not a supported
+ *         algorithm identifier.
+ */
+#define PSA_ALG_IS_KEY_ENCAPSULATION(alg)                               \
+    (((alg) & PSA_ALG_CATEGORY_MASK) == PSA_ALG_CATEGORY_KEY_ENCAPSULATION)
+
+/** Module lattice-based key-encapsulation mechanism (ML-KEM).
+ *
+ * This is the key-encapsulation mechanism defined by FIPS 203. It is used
+ * with #psa_encapsulate() and #psa_decapsulate() and keys of type
+ * #PSA_KEY_TYPE_ML_KEM_KEY_PAIR or #PSA_KEY_TYPE_ML_KEM_PUBLIC_KEY.
+ */
+#define PSA_ALG_ML_KEM                          ((psa_algorithm_t) 0x0c000200)
 
 /** Whether the specified algorithm is a key derivation algorithm.
  *
@@ -1693,6 +1743,41 @@
  */
 #define PSA_ALG_ED448PH                                 \
     (PSA_ALG_HASH_EDDSA_BASE | (PSA_ALG_SHAKE256_512 & PSA_ALG_HASH_MASK))
+
+/** Hedged pure ML-DSA (without pre-hashing).
+ *
+ * This is the module lattice-based digital signature algorithm defined by
+ * FIPS 204, in its hedged, pure (non pre-hashed) form. It is used with
+ * psa_sign_message() and psa_verify_message() and keys of type
+ * #PSA_KEY_TYPE_ML_DSA_KEY_PAIR or #PSA_KEY_TYPE_ML_DSA_PUBLIC_KEY.
+ */
+#define PSA_ALG_ML_DSA                          ((psa_algorithm_t) 0x06004400)
+/** Deterministic pure ML-DSA (without pre-hashing).
+ *
+ * This is the deterministic (non-hedged), pure form of #PSA_ALG_ML_DSA.
+ */
+#define PSA_ALG_DETERMINISTIC_ML_DSA            ((psa_algorithm_t) 0x06004500)
+/** Whether the given algorithm is a pure ML-DSA algorithm (without
+ * pre-hashing), either hedged or deterministic. */
+#define PSA_ALG_IS_ML_DSA(alg)                                          \
+    ((alg) == PSA_ALG_DETERMINISTIC_ML_DSA ||                           \
+     (alg) == PSA_ALG_ML_DSA)
+
+/** Whether the specified signature algorithm can be used with a non-zero-
+ * length context.
+ *
+ * Use psa_sign_message_with_context() / psa_verify_message_with_context() to
+ * supply a context to one of these algorithms. Algorithms for which this
+ * macro is false must be used with a zero-length context, or equivalently
+ * with psa_sign_message() / psa_verify_message().
+ *
+ * \param alg An algorithm identifier (value of type psa_algorithm_t).
+ *
+ * \return 1 if \p alg is a signature algorithm that can be used with a
+ *         non-zero-length context, 0 otherwise.
+ */
+#define PSA_ALG_SIGN_SUPPORTS_CONTEXT(alg) \
+    (PSA_ALG_IS_ML_DSA(alg))
 
 /* Default definition, to be overridden if the library is extended with
  * more hash-and-sign algorithms that we want to keep out of this header

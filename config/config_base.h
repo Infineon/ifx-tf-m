@@ -93,6 +93,11 @@
 #define CRYPTO_KEY_DERIVATION_MODULE_ENABLED   1
 #endif
 
+/* Enable PSA Crypto key encapsulation (KEM) module */
+#ifndef CRYPTO_KEM_MODULE_ENABLED
+#define CRYPTO_KEM_MODULE_ENABLED              0
+#endif
+
 /* Default size of the internal scratch buffer used for PSA FF IOVec allocations */
 #ifndef CRYPTO_IOVEC_BUFFER_SIZE
 #define CRYPTO_IOVEC_BUFFER_SIZE               5120

@@ -58,6 +58,11 @@ if(S_BUILD AND IFX_CRYPTOSUITE_ENABLED)
     add_subdirectory(ifx_cryptosuite "${CMAKE_BINARY_DIR}/ifx_cryptosuite")
 endif()
 
+if(S_BUILD AND IFX_WOLFCRYPTO_ENABLED)
+    # wolfCrypt is used by TF-M secure code only
+    add_subdirectory(ifx_wolfcrypto "${CMAKE_BINARY_DIR}/ifx_wolfcrypto")
+endif()
+
 if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/ifx_mbedtls_acceleration AND TFM_PARTITION_CRYPTO AND IFX_MBEDTLS_ACCELERATION_ENABLED AND IFX_MBEDTLS_ACCELERATOR_TYPE)
     add_subdirectory(ifx_mbedtls_acceleration "${CMAKE_BINARY_DIR}/ifx_acc")
 endif()

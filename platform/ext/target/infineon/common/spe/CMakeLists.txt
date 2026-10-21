@@ -124,6 +124,7 @@ target_compile_definitions(tfm_config
         $<$<BOOL:${TEST_NS_IFX_IRQ_TEST_MASKED}>:TEST_NS_IFX_IRQ_TEST_MASKED=1>
         $<$<BOOL:${TEST_NS_IFX_IRQ_TEST_UNMASKED}>:TEST_NS_IFX_IRQ_TEST_UNMASKED=1>
         $<$<BOOL:${TEST_NS_IFX_CRYPTO_BENCHMARK}>:TEST_NS_IFX_CRYPTO_BENCHMARK=1>
+        $<$<BOOL:${TEST_NS_IFX_WOLFCRYPTO}>:TEST_NS_IFX_WOLFCRYPTO=1>
         $<$<BOOL:${TEST_NS_IFX_FRAMEWORK}>:TEST_NS_IFX_FRAMEWORK=1>
         $<$<BOOL:${TEST_PSA_API}>:PSA_API_TEST_ENABLED>
         # Always dump attestation token from tf-m-tests
@@ -154,6 +155,7 @@ endif()
 target_include_directories(tfm_config
     INTERFACE
         $<BUILD_INTERFACE:${IFX_GENERATED_DIR}/secure_fw/ifx>
+        $<BUILD_INTERFACE:${IFX_COMMON_SOURCE_DIR}>
 )
 
 if(DEFINED IFX_PROJECT_CONFIG_PATH)

@@ -28,32 +28,41 @@ target_compile_options(ifx_mbedtls_acceleration
 )
 
 if (IFX_MBEDTLS_ACCELERATOR_TYPE STREQUAL "CRYPTOLITE")
-    include(${IFX_COMMON_SOURCE_DIR}/libs/ifx_mbedtls_acceleration/spe/cryptolite.cmake)
+    include(${CMAKE_CURRENT_LIST_DIR}/cryptolite.cmake)
 elseif(IFX_MBEDTLS_ACCELERATOR_TYPE STREQUAL "MXCRYPTO")
-    include(${IFX_COMMON_SOURCE_DIR}/libs/ifx_mbedtls_acceleration/spe/mxcrypto.cmake)
+    include(${CMAKE_CURRENT_LIST_DIR}/mxcrypto.cmake)
 else()
     message(FATAL_ERROR "Unsupported accelerator type: ${IFX_MBEDTLS_ACCELERATOR_TYPE}")
 endif()
 
-if(IFX_CRYPTOSUITE_ENABLED AND S_BUILD)
-    include(${IFX_COMMON_SOURCE_DIR}/libs/ifx_mbedtls_acceleration/spe/cryptosuite.cmake)
+if(IFX_WOLFCRYPTO_ENABLED)
+    include(${CMAKE_CURRENT_LIST_DIR}/wolfcrypto.cmake)
+endif()
+
+if(IFX_CRYPTOSUITE_ENABLED)
+    include(${CMAKE_CURRENT_LIST_DIR}/cryptosuite.cmake)
 endif()
 
 target_compile_definitions(ifx_mbedtls_acceleration
     PUBLIC
         MBEDTLS_PSA_CRYPTO_DRIVERS
         # Select the tf-psa-crypto v1.1.0+ header locations
-        # (tf-psa-crypto/build_info.h, mbedtls/private/*, psa/error.h) in the patched
-        # acceleration sources. When this macro is not defined the sources fall back to
-        # the classic mbedtls header layout, so the library can still be consumed by
-        # projects built against pre-v1.1.0 mbedtls.
-        IFX_TF_PSA_CRYPTO_INCLUDES
+        # (tf-psa-crypto/build_info.h, mbedtls/private/*, psa/error.h) in the
+        # acceleration sources. Upstream release-v3.2.0 (build 1987+) guards its
+        # own header selection on the same macro (ifx_cryptolite_config.h,
+        # ifx_mxcrypto_config.h; the *_ALT sources additionally #error out on it,
+        # but they are not compiled in the TF-M build). When the macro is not
+        # defined the sources fall back to the classic mbedtls header layout, so
+        # the library can still be consumed by projects built against
+        # pre-v1.1.0 mbedtls.
+        IFX_TF_PSA_CRYPTO
 )
 
 target_include_directories(ifx_mbedtls_acceleration
     PUBLIC
         ${TF_PSA_CRYPTO_PATH}/include
         ${TF_PSA_CRYPTO_PATH}/core
+        ${TF_PSA_CRYPTO_PATH}/drivers/pqcp/include
     PRIVATE
         ${TF_PSA_CRYPTO_PATH}/drivers/builtin/src
         ${CMAKE_SOURCE_DIR}/interface/include

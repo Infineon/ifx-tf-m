@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000004 Mon Sep 17 00:00:00 2001
+From: IFX <ifx@infineon.com>
+Date: Thu, 10 Sep 2026 00:00:00 +0000
+Subject: [PATCH] IFX: Fix ML-KEM driver capability macros never visible
+
+0003-IFX-Do-not-include-wolfSSL-settings-in-driver-config.patch removed
+the "#include <wolfssl/wolfcrypt/settings.h>" that used to make
+WOLFSSL_HAVE_MLKEM visible in this header, and worked around the loss for
+ML-DSA by hardcoding its capability macros unconditionally. The
+equivalent ML-KEM block was left gated on "#if defined(WOLFSSL_HAVE_MLKEM)",
+which can never be true here: this header is included (via
+ifx_wolfcrypto_transparent_*.h) before ifx_wolfcrypto_common.h pulls in
+wolfssl/wolfcrypt/types.h -> settings.h -> user_settings.h, which is what
+actually defines WOLFSSL_HAVE_MLKEM. As a result
+IFX_PSA_WOLFCRYPTO_MLKEM_KEY_GENERATION (and _ENCAPSULATE/_DECAPSULATE/
+_PUBLIC_KEY_EXPORT/_IMPORT) were never defined, so psa_generate_key (and
+psa_encapsulate/psa_decapsulate) for ML-KEM always fell through to the
+software-only fallback and failed with PSA_ERROR_NOT_SUPPORTED.
+
+Drop the outer WOLFSSL_HAVE_MLKEM gate, matching the ML-DSA workaround.
+The per-operation WOLFSSL_MLKEM_NO_* exclusions are still honored since
+they are passed directly as compiler -D flags (see wolfcrypto.cmake), so
+they are visible from the start of the translation unit regardless of
+include order.
+
+Change-Id: I00000000000000000000000000000000000004
+Signed-off-by: IFX <ifx@infineon.com>
+---
+ mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h b/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
+index 102bb02..49ed189 100644
+--- a/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
++++ b/mbedtls_PSA/mbedtls_psa_wolfcrypto/ifx_wolfcrypto_config.h
+@@ -111,8 +111,15 @@ extern "C" {
+ 
+ /*
+  * ML-KEM (FIPS 203) configuration.
++ *
++ * WOLFSSL_HAVE_MLKEM itself cannot be checked here for the same reason the
++ * ML-DSA gate above was removed: wolfssl/wolfcrypt/settings.h (which defines
++ * it from user_settings.h) is only included later in this translation unit,
++ * via ifx_wolfcrypto_common.h. Unlike ML-DSA, the per-operation
++ * WOLFSSL_MLKEM_NO_* macros below are passed directly as compiler -D flags
++ * (see wolfcrypto.cmake), so they remain visible regardless of include order
++ * and are still honored.
+  */
+-#if defined(WOLFSSL_HAVE_MLKEM)
+ 
+ #if !defined(WOLFSSL_MLKEM_NO_ENCAPSULATE)
+ #define IFX_PSA_WOLFCRYPTO_MLKEM_ENCAPSULATE
+@@ -129,8 +136,6 @@ extern "C" {
+ 
+ #define IFX_PSA_WOLFCRYPTO_MLKEM_IMPORT
+ 
+-#endif /* WOLFSSL_HAVE_MLKEM */
+-
+ /* Memory allocation strategy for the wolfCrypt key context objects
+  * (dilithium_key / MlKemKey) used internally by this driver.
+  *
+--
+2.43.0

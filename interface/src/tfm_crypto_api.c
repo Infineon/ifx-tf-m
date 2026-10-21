@@ -1297,6 +1297,88 @@ TFM_CRYPTO_API(psa_status_t, psa_asymmetric_decrypt)(psa_key_id_t key,
     return status;
 }
 
+TFM_CRYPTO_API(psa_status_t, psa_encapsulate)(
+    psa_key_id_t key,
+    psa_algorithm_t alg,
+    const psa_key_attributes_t *attributes,
+    psa_key_id_t *output_key,
+    uint8_t *ciphertext,
+    size_t ciphertext_size,
+    size_t *ciphertext_length)
+{
+    psa_status_t status;
+    struct tfm_crypto_pack_iovec iov = {
+        .function_id = TFM_CRYPTO_ENCAPSULATE_SID,
+        .key_id = key,
+        .alg = alg,
+    };
+    psa_invec in_vec[] = {
+        {.base = &iov, .len = sizeof(iov)},
+        {.base = attributes, .len = sizeof(*attributes)},
+    };
+    psa_outvec out_vec[] = {
+        {.base = ciphertext, .len = ciphertext_size},
+        {.base = output_key, .len = sizeof(*output_key)},
+    };
+
+    if ((output_key == NULL) || (ciphertext_length == NULL)) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+    *output_key = PSA_KEY_ID_NULL;
+    *ciphertext_length = 0;
+
+    if ((attributes == NULL) || (ciphertext == NULL)) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+
+    status = API_DISPATCH(in_vec, out_vec);
+    if (status == PSA_SUCCESS) {
+        *ciphertext_length = out_vec[0].len;
+    } else {
+        *output_key = PSA_KEY_ID_NULL;
+    }
+    return status;
+}
+
+TFM_CRYPTO_API(psa_status_t, psa_decapsulate)(
+    psa_key_id_t key,
+    psa_algorithm_t alg,
+    const uint8_t *ciphertext,
+    size_t ciphertext_length,
+    const psa_key_attributes_t *attributes,
+    psa_key_id_t *output_key)
+{
+    psa_status_t status;
+    struct tfm_crypto_pack_iovec iov = {
+        .function_id = TFM_CRYPTO_DECAPSULATE_SID,
+        .key_id = key,
+        .alg = alg,
+    };
+    psa_invec in_vec[] = {
+        {.base = &iov, .len = sizeof(iov)},
+        {.base = ciphertext, .len = ciphertext_length},
+        {.base = attributes, .len = sizeof(*attributes)},
+    };
+    psa_outvec out_vec[] = {
+        {.base = output_key, .len = sizeof(*output_key)},
+    };
+
+    if (output_key == NULL) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+    *output_key = PSA_KEY_ID_NULL;
+
+    if ((attributes == NULL) || (ciphertext == NULL)) {
+        return PSA_ERROR_INVALID_ARGUMENT;
+    }
+
+    status = API_DISPATCH(in_vec, out_vec);
+    if (status != PSA_SUCCESS) {
+        *output_key = PSA_KEY_ID_NULL;
+    }
+    return status;
+}
+
 TFM_CRYPTO_API(psa_status_t, psa_key_derivation_get_capacity)(
                                 const psa_key_derivation_operation_t *operation,
                                 size_t *capacity)

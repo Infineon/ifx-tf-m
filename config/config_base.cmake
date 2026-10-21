@@ -36,6 +36,7 @@ set(PROJECT_CONFIG_HEADER_FILE          ""          CACHE FILEPATH  "User define
 # External libraries source and version
 set(TF_PSA_CRYPTO_PATH                  "DOWNLOAD"  CACHE PATH      "Path to TF-PSA-Crypto (or DOWNLOAD to fetch automatically")
 set(TF_PSA_CRYPTO_VERSION               "v1.1.0"    CACHE STRING    "The version of TF-PSA-Crypto to use")
+set(TF_PSA_CRYPTO_PATCH_DIR             "${CMAKE_SOURCE_DIR}/lib/ext/tf-psa-crypto" CACHE PATH "Path to local folder which contains patches for TF-PSA-Crypto")
 set(TF_PSA_CRYPTO_FORCE_PATCH           OFF         CACHE BOOL      "Always apply TF-PSA-Crypto patches")
 set(TF_PSA_CRYPTO_GIT_REMOTE            "https://github.com/Mbed-TLS/TF-PSA-Crypto" CACHE STRING "The URL to retrieve TF-PSA-Crypto from.")
 
@@ -47,7 +48,7 @@ set(MCUBOOT_FORCE_PATCH                 OFF         CACHE BOOL      "Always appl
 
 set(TFM_EXTRAS_REPO_PATH                "DOWNLOAD"  CACHE PATH      "Path to tf-m-extras repo (or DOWNLOAD to fetch automatically")
 set(TFM_EXTRAS_GIT_REMOTE               "https://git.trustedfirmware.org/TF-M/tf-m-extras.git" CACHE STRING "The URL to retrieve tf-m-extras from")
-set(TFM_EXTRAS_REPO_VERSION             "804aa17"   CACHE STRING    "The version of tf-m-extras to use")
+set(TFM_EXTRAS_REPO_VERSION             "2ac90aff"  CACHE STRING    "The version of tf-m-extras to use")
 
 set(LIB_EVENTLOG_PATH                   "DOWNLOAD"  CACHE PATH      "Path to LibEventLog repo (or DOWNLOAD to fetch automatically")
 set(LIB_EVENTLOG_GIT_REMOTE             "https://git.trustedfirmware.org/shared/libEventLog" CACHE STRING "The URL to retrieve LibEventLog from.")

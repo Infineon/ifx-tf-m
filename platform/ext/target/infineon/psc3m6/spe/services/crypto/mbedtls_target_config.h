@@ -36,6 +36,18 @@
 /* Enable support for platform built-in keys */
 #define MBEDTLS_PSA_CRYPTO_BUILTIN_KEYS
 
+#if defined(IFX_WOLFCRYPTO_MLDSA_44_ENABLED) || defined(IFX_WOLFCRYPTO_MLDSA_65_ENABLED) || defined(IFX_WOLFCRYPTO_MLDSA_87_ENABLED)
+/* ML-DSA key generation is only available through a driver (there is no
+ * built-in software implementation in this library). */
+#define PSA_WANT_KEY_TYPE_ML_DSA_KEY_PAIR_GENERATE 1
+#endif
+
+#ifdef IFX_WOLFCRYPTO_MLKEM_1024_ENABLED
+/* ML-KEM key generation is only available through a driver (there is no
+ * built-in software implementation in this library). */
+#define PSA_WANT_KEY_TYPE_ML_KEM_KEY_PAIR_GENERATE 1
+#endif
+
 #ifdef IFX_MBEDTLS_CONFIG_PATH
 /* Include project specific ifx-mbedtls configuration header */
 #include IFX_MBEDTLS_CONFIG_PATH

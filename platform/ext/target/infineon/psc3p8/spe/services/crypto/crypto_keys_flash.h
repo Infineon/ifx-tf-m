@@ -41,6 +41,13 @@ typedef __PACKED_STRUCT {
 
 #define IFX_CRYPTO_KEYS_PTR                         ((const ifx_plat_keys_t *)0x13407604U)
 
+/* Each key's location and stored size are derived from the overlay struct. */
+#define IFX_CRYPTO_KEYS_HUK_ADDR                    (IFX_CRYPTO_KEYS_PTR->huk)
+#define IFX_CRYPTO_KEYS_HUK_STORED_SIZE             (sizeof(IFX_CRYPTO_KEYS_PTR->huk))
+#define IFX_CRYPTO_KEYS_IAK_ADDR                    (IFX_CRYPTO_KEYS_PTR->iak)
+#define IFX_CRYPTO_KEYS_IAK_STORED_SIZE             (sizeof(IFX_CRYPTO_KEYS_PTR->iak))
+#define IFX_CRYPTO_KEYS_IAK_KEY_TYPE                (IFX_CRYPTO_KEYS_PTR->iak_key_type)
+
 #define IFX_CRYPTO_KEYS_HUK_KEY_BITS                256
 #define IFX_CRYPTO_KEYS_HUK_KEY_LEN                 PSA_KEY_EXPORT_ECC_KEY_PAIR_MAX_SIZE(256u)
 #define IFX_CRYPTO_KEYS_HUK_ALGORITHM               PSA_ALG_HKDF(PSA_ALG_SHA_256)

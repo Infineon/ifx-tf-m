@@ -168,6 +168,21 @@ psa_status_t tfm_crypto_asymmetric_encrypt_interface(psa_invec in_vec[],
                                                      struct tfm_crypto_key_id_s *encoded_key);
 
 /**
+ * \brief This function acts as interface for the KEM module.
+ *
+ * \param[in]  in_vec      Array of invec parameters
+ * \param[in]  in_len      Number of elements in \p in_vec
+ * \param[out] out_vec     Array of outvec parameters
+ * \param[in]  out_len     Number of elements in \p out_vec
+ * \param[in]  encoded_key Key encoded with partition_id and key_id
+ *
+ * \return Return values as described in \ref psa_status_t
+ */
+psa_status_t tfm_crypto_kem_interface(psa_invec in_vec[], size_t in_len,
+                                      psa_outvec out_vec[], size_t out_len,
+                                      struct tfm_crypto_key_id_s *encoded_key);
+
+/**
  * \brief This function acts as interface for the Key derivation module
  *
  * \param[in]  in_vec   Array of invec parameters

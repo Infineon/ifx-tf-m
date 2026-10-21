@@ -45,9 +45,9 @@ target_link_libraries(ifx_bsp
 # Add headers to ifx_pdl_inc_ns target, because PDL has cyclic dependency on BSP
 add_dependencies(ifx_pdl_inc_ns ifx_bsp_generated_sources)
 ifx_mtb_autodiscovery(
+    PATH ${IFX_BSP_GENERATED_FILES_OUTPUT_PATH}
     PATH ${IFX_BOARD_PATH}/nspe
     PATH ${IFX_BOARD_PATH}/shared
-    PATH ${IFX_BSP_GENERATED_FILES_OUTPUT_PATH}
     PATH ${IFX_BSP_LIB_PATH}
     PATH ${IFX_CONFIG_BSP_PATH}
     TARGET ifx_pdl_inc_ns

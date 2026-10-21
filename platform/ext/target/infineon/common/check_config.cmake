@@ -57,6 +57,9 @@ tfm_invalid_config(TEST_NS_IFX_MTB_SRF AND NOT IFX_MTB_SRF)
 # SCMI tests require MTB SCMI to be enabled
 tfm_invalid_config(TEST_NS_IFX_MTB_SCMI AND NOT IFX_MTB_SCMI)
 
+# wolfCrypt tests require wolfCrypt to be enabled
+tfm_invalid_config(TEST_NS_IFX_WOLFCRYPTO AND NOT IFX_WOLFCRYPTO_ENABLED)
+
 # EPC profile validation must use the matching TF-M profile
 tfm_invalid_config(TEST_NS_IFX_EPC_VALIDATION
                    AND IFX_TEST_EXTRA_INFO STREQUAL "VERIFY_PROFILE_MEDIUM"

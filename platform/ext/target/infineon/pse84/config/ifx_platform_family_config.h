@@ -1,0 +1,55 @@
+/*
+ * (c) 2024-2026, Infineon Technologies AG, or an affiliate of Infineon
+ * Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ */
+
+/**
+ * \file ifx_platform_family_config.h
+ * \brief This file contains platform family specific configuration used to build secure image.
+ *
+ * This file is part of Infineon platform configuration files. It's expected
+ * that this file provides platform dependent configuration used by Infineon common code.
+ */
+
+#ifndef IFX_PLATFORM_FAMILY_CONFIG_H
+#define IFX_PLATFORM_FAMILY_CONFIG_H
+
+/* \brief Platform configure MPC to provide memory protection*/
+#define IFX_MPC_CONFIGURED_BY_TFM                           1
+
+/* \brief Platform has memory protection controller (MPC) */
+#define IFX_PLATFORM_MPC_PRESENT                            1
+
+/* \brief Use HW MPC driver with ROT config */
+#define IFX_MPC_DRIVER_HW_MPC_WITH_ROT                      1
+
+/* \brief Use HW MPC driver without ROT config */
+#define IFX_MPC_DRIVER_HW_MPC_WITHOUT_ROT                   0
+
+/* \brief Use MPC to configure CM55 core */
+#define IFX_MPC_CM55_MPC                                    1
+
+/* Maximum number of different MPCs that are protecting one memory region.
+ * For example RRAM is protected by 1 MPC and same SMIF address is protected
+ * by 2 MPCs (one for CM33 and one for CM55 bus master) */
+#define IFX_REGION_MAX_MPC_COUNT                            (2U)
+
+/* The size of RRAM MPC block size controlled by SE RT Services */
+#define IFX_SE_RT_RRAM_BLOCK_SIZE                           4096u
+
+/* \brief Platform has peripheral protection controller (PPC) */
+#define IFX_PLATFORM_PPC_PRESENT                            1
+
+/* \brief Response configuration for ACG and MSC for the referenced bus master */
+#define IFX_MSC_ACG_RESP_CONFIG                             1
+
+/* \brief Response configuration for ACG and MSC for the referenced bus master in CAT1D devices */
+#define IFX_MSC_ACG_RESP_CONFIG_V1                          1
+
+/* Bus master ID of core running TF-M */
+#define IFX_MSC_TFM_CORE_BUS_MASTER_ID                      CY_MS_CTL_ID_CM33_0
+
+#endif /* IFX_PLATFORM_FAMILY_CONFIG_H */

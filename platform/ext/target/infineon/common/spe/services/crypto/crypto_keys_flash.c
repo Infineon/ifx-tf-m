@@ -47,7 +47,7 @@ static enum tfm_plat_err_t ifx_plat_get_huk(const void *ctx,
                                             psa_algorithm_t *algorithm,
                                             psa_key_type_t *type)
 {
-    size_t key_size = sizeof(IFX_CRYPTO_KEYS_PTR->huk);
+    size_t key_size = IFX_CRYPTO_KEYS_HUK_STORED_SIZE;
     (void)ctx;
 
     if (buf_len < key_size) {
@@ -56,11 +56,11 @@ static enum tfm_plat_err_t ifx_plat_get_huk(const void *ctx,
 
     /* Perform minimal check for empty (zero) key as empty key is not valid.
      * Empty key indicates that key was not provisioned. */
-    if (ifx_is_key_empty(IFX_CRYPTO_KEYS_PTR->huk, key_size)) {
+    if (ifx_is_key_empty(IFX_CRYPTO_KEYS_HUK_ADDR, key_size)) {
         return TFM_PLAT_ERR_SYSTEM_ERR;
     }
 
-    (void)memcpy(buf, IFX_CRYPTO_KEYS_PTR->huk, key_size);
+    (void)memcpy(buf, IFX_CRYPTO_KEYS_HUK_ADDR, key_size);
 
     *key_bits = IFX_CRYPTO_KEYS_HUK_KEY_BITS;
     *key_len = IFX_CRYPTO_KEYS_HUK_KEY_LEN;
@@ -78,7 +78,7 @@ static enum tfm_plat_err_t ifx_plat_get_iak(const void *ctx,
                                             psa_algorithm_t *algorithm,
                                             psa_key_type_t *type)
 {
-    size_t key_size = sizeof(IFX_CRYPTO_KEYS_PTR->iak);
+    size_t key_size = IFX_CRYPTO_KEYS_IAK_STORED_SIZE;
     (void)ctx;
 
     if (buf_len < key_size) {
@@ -87,21 +87,21 @@ static enum tfm_plat_err_t ifx_plat_get_iak(const void *ctx,
 
     /* Perform minimal check for empty (zero) key as empty key is not valid.
      * Empty key indicates that key was not provisioned. */
-    if (ifx_is_key_empty(IFX_CRYPTO_KEYS_PTR->iak, key_size)) {
+    if (ifx_is_key_empty(IFX_CRYPTO_KEYS_IAK_ADDR, key_size)) {
         return TFM_PLAT_ERR_SYSTEM_ERR;
     }
 
-    (void)memcpy(buf, IFX_CRYPTO_KEYS_PTR->iak, key_size);
+    (void)memcpy(buf, IFX_CRYPTO_KEYS_IAK_ADDR, key_size);
 
 #if IFX_MULTIPLE_IAK_KEY_TYPES
     /* Check if key type is correct */
-    if (IFX_CRYPTO_KEYS_IAK_IS_VALID(IFX_CRYPTO_KEYS_PTR->iak_key_type) == false) {
+    if (IFX_CRYPTO_KEYS_IAK_IS_VALID(IFX_CRYPTO_KEYS_IAK_KEY_TYPE) == false) {
         return TFM_PLAT_ERR_SYSTEM_ERR;
     }
-    *key_bits = IFX_CRYPTO_KEYS_IAK_KEY_BITS_BY_TYPE(IFX_CRYPTO_KEYS_PTR->iak_key_type);
-    *key_len = IFX_CRYPTO_KEYS_IAK_KEY_LEN_BY_TYPE(IFX_CRYPTO_KEYS_PTR->iak_key_type);
-    *algorithm = IFX_CRYPTO_KEYS_IAK_ALGORITHM_BY_TYPE(IFX_CRYPTO_KEYS_PTR->iak_key_type);
-    *type = IFX_CRYPTO_KEYS_IAK_TYPE_BY_TYPE(IFX_CRYPTO_KEYS_PTR->iak_key_type);
+    *key_bits = IFX_CRYPTO_KEYS_IAK_KEY_BITS_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE);
+    *key_len = IFX_CRYPTO_KEYS_IAK_KEY_LEN_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE);
+    *algorithm = IFX_CRYPTO_KEYS_IAK_ALGORITHM_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE);
+    *type = IFX_CRYPTO_KEYS_IAK_TYPE_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE);
 #else /* IFX_MULTIPLE_IAK_KEY_TYPES */
     *key_bits = IFX_CRYPTO_KEYS_IAK_KEY_BITS;
     *key_len = IFX_CRYPTO_KEYS_IAK_KEY_LEN;

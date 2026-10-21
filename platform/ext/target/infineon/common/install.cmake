@@ -50,6 +50,10 @@ install(FILES       ${CMAKE_CURRENT_LIST_DIR}/nspe/CMakeLists.txt
 install(FILES       ${IFX_COMMON_SOURCE_DIR}/nspe/post.cmake
         DESTINATION ${INSTALL_PLATFORM_NS_DIR})
 
+install(FILES       ${CMAKE_CURRENT_LIST_DIR}/config_tfm_target_ifx_common_features.h
+                    ${CMAKE_CURRENT_LIST_DIR}/config_tfm_target_ifx_common_defaults.h
+        DESTINATION ${INSTALL_INTERFACE_INC_DIR})
+
 # Install config files and remap tfm_config definitions to point to them
 if(DEFINED IFX_PROJECT_CONFIG_PATH)
         install(FILES ${IFX_PROJECT_CONFIG_PATH}

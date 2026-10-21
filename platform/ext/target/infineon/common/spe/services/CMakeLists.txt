@@ -14,6 +14,7 @@ target_compile_definitions(tfm_config
     INTERFACE
         IFX_DRIVER_FLASH_PROG_BUF_ON_STACK=$<BOOL:${IFX_DRIVER_FLASH_PROG_BUF_ON_STACK}>
         IFX_DRIVER_FLASH_SINGLE_INSTANCE=$<BOOL:${IFX_DRIVER_FLASH_SINGLE_INSTANCE}>
+        IFX_FLASH_RWW_WORKAROUND_ENABLED=$<BOOL:${IFX_FLASH_RWW_WORKAROUND_ENABLED}>
 )
 
 ################################### Drivers ####################################
@@ -138,6 +139,13 @@ if (TFM_PARTITION_CRYPTO)
                 ifx_mbedtls_acceleration
         )
 
+        if(IFX_WOLFCRYPTO_ENABLED)
+            target_compile_definitions(tfm_config
+                INTERFACE
+                    $<$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>:IFX_WOLFCRYPTO_ENABLED>
+            )
+        endif()
+
         if (IFX_SE_IPC_SERVICE_TYPE STREQUAL "FULL")
             # SE RT Services Utils provides additional PSA Crypto types. mbedTLS acceleration library
             # provides PSA crypto API. Thus accelerator library is dependent on SE RT Services Utils.
@@ -150,6 +158,8 @@ if (TFM_PARTITION_CRYPTO)
 
     target_include_directories(crypto_service_tfpsacrypto_config
         INTERFACE
+            # The Infineon TF-PSA-Crypto wrappers include tfm_builtin_key_loader.h.
+            $<$<BOOL:${CRYPTO_TFM_BUILTIN_KEYS_DRIVER}>:${CMAKE_SOURCE_DIR}/secure_fw/partitions/crypto/psa_driver_api>
             ${IFX_PLATFORM_SOURCE_DIR}/spe/services/crypto
             ${CMAKE_CURRENT_SOURCE_DIR}/crypto/mbedtls_accel_configs
             # SE RT platform support headers. Provides platform_alt.h, which
@@ -222,7 +232,15 @@ if (TFM_PARTITION_CRYPTO)
 
     target_compile_definitions(crypto_service_tfpsacrypto_config
         INTERFACE
-                        $<$<BOOL:${CRYPTO_HW_ACCELERATOR_CONFIG}>:CRYPTO_HW_ACCELERATOR_CONFIG="${CRYPTO_HW_ACCELERATOR_CONFIG}">
+            $<$<BOOL:${IFX_MBEDTLS_ACCELERATION_ENABLED}>:IFX_TF_PSA_CRYPTO>
+            $<$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>:WOLFSSL_USER_SETTINGS>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLDSA_44_ENABLED}>>>:WOLFSSL_NO_ML_DSA_44>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLDSA_65_ENABLED}>>>:WOLFSSL_NO_ML_DSA_65>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLDSA_87_ENABLED}>>>:WOLFSSL_NO_ML_DSA_87>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLKEM_1024_ENABLED}>>>:WOLFSSL_MLKEM_NO_MAKE_KEY>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLKEM_1024_ENABLED}>>>:WOLFSSL_MLKEM_NO_ENCAPSULATE>
+            $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLKEM_1024_ENABLED}>>>:WOLFSSL_MLKEM_NO_DECAPSULATE>
+            $<$<BOOL:${CRYPTO_HW_ACCELERATOR_CONFIG}>:CRYPTO_HW_ACCELERATOR_CONFIG="${CRYPTO_HW_ACCELERATOR_CONFIG}">
             $<$<BOOL:${IFX_MBEDTLS_CONFIG_PATH}>:IFX_MBEDTLS_CONFIG_PATH="${IFX_MBEDTLS_CONFIG_PATH}">
     )
 

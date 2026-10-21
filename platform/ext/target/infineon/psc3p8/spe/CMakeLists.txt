@@ -49,6 +49,13 @@ target_sources(tfm_spm
 )
 
 if(TFM_PARTITION_CRYPTO)
+    if(IFX_WOLFCRYPTO_ENABLED)
+        target_include_directories(ifx_mbedtls_acceleration
+            PUBLIC
+                ${IFX_WOLFCRYPTO_LIB_PATH}/wolfssl/wolfcrypt/port/infineon/psc3_P_M_7_8
+        )
+    endif()
+
     target_include_directories(crypto_service_tfpsacrypto_config
         INTERFACE
             ${CMAKE_SOURCE_DIR}/lib/ext/tf-psa-crypto/tfpsacrypto_config

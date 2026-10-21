@@ -160,6 +160,10 @@
         PSA_FUNCTION_NAME(psa_asymmetric_encrypt)
 #define psa_asymmetric_decrypt \
         PSA_FUNCTION_NAME(psa_asymmetric_decrypt)
+#define psa_encapsulate \
+        PSA_FUNCTION_NAME(psa_encapsulate)
+#define psa_decapsulate \
+        PSA_FUNCTION_NAME(psa_decapsulate)
 #define psa_generate_key \
         PSA_FUNCTION_NAME(psa_generate_key)
 #define psa_key_derivation_verify_key \

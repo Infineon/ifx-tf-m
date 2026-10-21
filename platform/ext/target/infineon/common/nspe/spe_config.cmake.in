@@ -8,6 +8,7 @@
 
 set(IFX_MTB_SRF                  @IFX_MTB_SRF@)
 set(IFX_MTB_SCMI                 @IFX_MTB_SCMI@)
+set(IFX_WOLFCRYPTO_ENABLED       @IFX_WOLFCRYPTO_ENABLED@)
 
 # In NSPE SRF framework requires RAM_VECTORS_SUPPORT
 if(IFX_MTB_SRF)

@@ -628,9 +628,24 @@
  *         If the parameters are not valid, the
  *         return value is unspecified.
  */
+/** Sufficient signature buffer size for ML-DSA.
+ *
+ * \param key_bits  The ML-DSA parameter set "strength" (44, 65 or 87).
+ *
+ * \return          A sufficient signature size for the given parameter set,
+ *                  or 0 if \p key_bits does not identify a supported ML-DSA
+ *                  parameter set.
+ */
+#define PSA_ML_DSA_SIGNATURE_SIZE(key_bits)     \
+    ((key_bits) == 44 ? 2420u :                 \
+     (key_bits) == 65 ? 3309u :                 \
+     (key_bits) == 87 ? 4627u :                 \
+     0u)
+
 #define PSA_SIGN_OUTPUT_SIZE(key_type, key_bits, alg)        \
     (PSA_KEY_TYPE_IS_RSA(key_type) ? ((void) alg, PSA_BITS_TO_BYTES(key_bits)) : \
      PSA_KEY_TYPE_IS_ECC(key_type) ? PSA_ECDSA_SIGNATURE_SIZE(key_bits) : \
+     PSA_KEY_TYPE_IS_ML_DSA(key_type) ? ((void) alg, PSA_ML_DSA_SIGNATURE_SIZE(key_bits)) : \
      ((void) alg, 0u))
 
 #define PSA_VENDOR_ECDSA_SIGNATURE_MAX_SIZE     \
@@ -655,6 +670,50 @@
 #undef PSA_SIGNATURE_MAX_SIZE
 #define PSA_SIGNATURE_MAX_SIZE      PSA_BITS_TO_BYTES(PSA_VENDOR_RSA_MAX_KEY_BITS)
 #endif
+#if defined(TF_PSA_CRYPTO_PQCP_MLDSA_ENABLED) && \
+    (PSA_ML_DSA_SIGNATURE_SIZE(87) > PSA_SIGNATURE_MAX_SIZE)
+#undef PSA_SIGNATURE_MAX_SIZE
+#define PSA_SIGNATURE_MAX_SIZE      PSA_ML_DSA_SIGNATURE_SIZE(87)
+#endif
+
+/** Sufficient ciphertext buffer size for psa_encapsulate().
+ *
+ * This macro returns a sufficient buffer size for a ciphertext produced by
+ * psa_encapsulate() using a key of the specified type and size, with the
+ * specified key-encapsulation algorithm.
+ *
+ * For ML-KEM the ciphertext size depends on the parameter set, encoded in
+ * the key size in bits: ML-KEM-512 (768 bytes), ML-KEM-768 (1088 bytes)
+ * and ML-KEM-1024 (1568 bytes).
+ *
+ * \warning This macro may evaluate its arguments multiple times or zero
+ *          times, so you should not pass arguments that contain side effects.
+ *
+ * \param key_type  A key-encapsulation key type (this may indifferently be a
+ *                  key pair type or a public key type).
+ * \param key_bits  The size of the key in bits.
+ * \param alg       The key-encapsulation algorithm.
+ *
+ * \return If the parameters are valid and supported, return a buffer size in
+ *         bytes that guarantees that psa_encapsulate() will not fail with
+ *         #PSA_ERROR_BUFFER_TOO_SMALL. If the parameters are a valid
+ *         combination that is not supported, return either a sensible size or
+ *         0. If the parameters are not valid, the return value is unspecified.
+ */
+#define PSA_ENCAPSULATE_CIPHERTEXT_SIZE(key_type, key_bits, alg)              \
+    (((void) (key_type), (void) (alg),                                        \
+      (key_bits) == 512 ? 768u :                                              \
+      (key_bits) == 768 ? 1088u :                                             \
+      (key_bits) == 1024 ? 1568u :                                            \
+      0u))
+
+/** Maximum ciphertext buffer size for psa_encapsulate(), in bytes.
+ *
+ * This macro expands to a compile-time constant integer. This value is a
+ * sufficient buffer size when calling psa_encapsulate() for any supported
+ * key type and key-encapsulation algorithm.
+ */
+#define PSA_ENCAPSULATE_CIPHERTEXT_MAX_SIZE     1568u
 
 /** Sufficient output buffer size for psa_asymmetric_encrypt().
  *
@@ -900,11 +959,31 @@
  *         return either a sensible size or 0.
  *         If the parameters are not valid, the return value is unspecified.
  */
+/* Post-quantum key export sizes.
+ * ML-DSA stores the key pair as the 32-byte private seed; public key sizes
+ * follow FIPS 204 by parameter set (bits = 44, 65 or 87). ML-KEM stores the
+ * key pair as the 64-byte (d||z) private seed; public (encapsulation) key
+ * sizes follow FIPS 203 by parameter set (bits = 512, 768 or 1024). */
+#define PSA_ML_DSA_KEY_PAIR_EXPORT_SIZE         32u
+#define PSA_ML_DSA_PUBLIC_KEY_SIZE(key_bits)                           \
+    ((key_bits) == 44 ? 1312u :                                        \
+     (key_bits) == 65 ? 1952u :                                        \
+     (key_bits) == 87 ? 2592u : 0u)
+#define PSA_ML_KEM_KEY_PAIR_EXPORT_SIZE         64u
+#define PSA_ML_KEM_PUBLIC_KEY_SIZE(key_bits)                           \
+    ((key_bits) == 512 ? 800u :                                        \
+     (key_bits) == 768 ? 1184u :                                       \
+     (key_bits) == 1024 ? 1568u : 0u)
+
 #define PSA_EXPORT_KEY_OUTPUT_SIZE(key_type, key_bits)                                              \
     ((key_type) == PSA_KEY_TYPE_RSA_KEY_PAIR ? PSA_KEY_EXPORT_RSA_KEY_PAIR_MAX_SIZE(key_bits) :     \
      (key_type) == PSA_KEY_TYPE_RSA_PUBLIC_KEY ? PSA_KEY_EXPORT_RSA_PUBLIC_KEY_MAX_SIZE(key_bits) : \
      PSA_KEY_TYPE_IS_ECC_KEY_PAIR(key_type) ? PSA_KEY_EXPORT_ECC_KEY_PAIR_MAX_SIZE(key_bits) :      \
      PSA_KEY_TYPE_IS_ECC_PUBLIC_KEY(key_type) ? PSA_KEY_EXPORT_ECC_PUBLIC_KEY_MAX_SIZE(key_bits) :  \
+     (key_type) == PSA_KEY_TYPE_ML_DSA_KEY_PAIR ? PSA_ML_DSA_KEY_PAIR_EXPORT_SIZE :                 \
+     (key_type) == PSA_KEY_TYPE_ML_DSA_PUBLIC_KEY ? PSA_ML_DSA_PUBLIC_KEY_SIZE(key_bits) :          \
+     (key_type) == PSA_KEY_TYPE_ML_KEM_KEY_PAIR ? PSA_ML_KEM_KEY_PAIR_EXPORT_SIZE :                 \
+     (key_type) == PSA_KEY_TYPE_ML_KEM_PUBLIC_KEY ? PSA_ML_KEM_PUBLIC_KEY_SIZE(key_bits) :          \
      PSA_BITS_TO_BYTES(key_bits)) /*unstructured; FFDH public or private*/
 
 /** Sufficient output buffer size for psa_export_public_key().
@@ -956,6 +1035,8 @@
     (PSA_KEY_TYPE_IS_RSA(key_type) ? PSA_KEY_EXPORT_RSA_PUBLIC_KEY_MAX_SIZE(key_bits) : \
      PSA_KEY_TYPE_IS_ECC(key_type) ? PSA_KEY_EXPORT_ECC_PUBLIC_KEY_MAX_SIZE(key_bits) : \
      PSA_KEY_TYPE_IS_DH(key_type) ? PSA_BITS_TO_BYTES(key_bits) : \
+     PSA_KEY_TYPE_IS_ML_DSA(key_type) ? PSA_ML_DSA_PUBLIC_KEY_SIZE(key_bits) : \
+     PSA_KEY_TYPE_IS_ML_KEM(key_type) ? PSA_ML_KEM_PUBLIC_KEY_SIZE(key_bits) : \
      0u)
 
 /** Sufficient buffer size for exporting any asymmetric key pair.
