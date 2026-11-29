@@ -26,6 +26,10 @@ ENTRY(Reset_Handler)
 /* Include target configuration header */
 #include "region_defs.h"
 
+#if defined(COMPONENT_MW_MTB_SRF) && !defined(IFX_NS_SHARED_MEMORY_ADDR)
+#error "MTB SRF requires NS shared memory region (IFX_NS_SHARED_MEMORY_ADDR)"
+#endif /* defined(COMPONENT_MW_MTB_SRF) && !defined(IFX_NS_SHARED_MEMORY_ADDR) */
+
 /* The MEMORY section below describes the location and size of blocks of memory
  * in the target. Use this section to specify the memory regions available for
  * allocation.

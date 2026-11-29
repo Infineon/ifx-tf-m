@@ -18,7 +18,7 @@ set(IFX_BSP_LIB_PATCH_DIR         "${IFX_FAMILY_SOURCE_DIR}/libs/ifx_bsp/patch" 
 
 set(IFX_DEVICE_DB_LIB_PATH        "DOWNLOAD"         CACHE PATH      "Path to target Device DB library (or DOWNLOAD to fetch automatically)")
 set(IFX_DEVICE_DB_LIB_GIT_REMOTE  "https://github.com/Infineon/device-db.git" CACHE STRING "Target Device DB library repo URL")
-set(IFX_DEVICE_DB_LIB_VERSION     "release-v4.41.0"      CACHE STRING    "The version of target Device DB library to use")
+set(IFX_DEVICE_DB_LIB_VERSION     "release-v4.42.0"      CACHE STRING    "The version of target Device DB library to use")
 
 # PS_TEST_NV_COUNTERS=ON disables real NV counters, and instead replaces them
 # with mock RAM NV counters implementation. This allows to perform rollback

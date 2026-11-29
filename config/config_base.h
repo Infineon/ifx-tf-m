@@ -160,6 +160,21 @@
 #define ATTEST_STACK_SIZE                      0x800
 #endif
 
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+/*
+ * Size of the auxiliary buffer used for ML-DSA token signing.
+ *
+ * Unlike ECDSA (hash-then-sign), ML-DSA signs the full serialized
+ * Sig_structure in a single pass, so t_cose needs an auxiliary buffer
+ * large enough to hold it: the protected headers, the token payload and
+ * the surrounding CBOR encoding overhead. The default is a safe upper
+ * bound for the attestation token; a platform may override it.
+ */
+#ifndef ATTEST_TBS_AUX_BUFFER_SIZE
+#define ATTEST_TBS_AUX_BUFFER_SIZE            0x300
+#endif
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
+
 /* Set the initial attestation token profile */
 #if (!ATTEST_TOKEN_PROFILE_PSA_IOT_1) && \
     (!ATTEST_TOKEN_PROFILE_PSA_2_0_0) && \

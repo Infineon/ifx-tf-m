@@ -9,6 +9,8 @@
 #ifndef PLATFORM_BUILTIN_KEY_LOADER_IDS_H
 #define PLATFORM_BUILTIN_KEY_LOADER_IDS_H
 
+#include "config_tfm.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,10 +21,18 @@ enum psa_drv_slot_number_t {
     TFM_BUILTIN_KEY_SLOT_HUK = 0,
     TFM_BUILTIN_KEY_SLOT_ATTEST_PRIV,
     TFM_BUILTIN_KEY_SLOT_ATTEST_PUB,
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    TFM_BUILTIN_KEY_SLOT_ATTEST_MLDSA_SEED,
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
     TFM_BUILTIN_KEY_SLOT_MAX,
 };
 
-#define TFM_BUILTIN_KEY_SLOT_IAK TFM_BUILTIN_KEY_SLOT_ATTEST_PRIV
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+/* ML-DSA has no stored public key: it is recomputed from the seed on import */
+#define TFM_BUILTIN_KEY_SLOT_IAK     TFM_BUILTIN_KEY_SLOT_ATTEST_MLDSA_SEED
+#else /* ATTEST_ASYM_KEY_TYPE_MLDSA */
+#define TFM_BUILTIN_KEY_SLOT_IAK     TFM_BUILTIN_KEY_SLOT_ATTEST_PRIV
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
 
 #ifdef __cplusplus
 }

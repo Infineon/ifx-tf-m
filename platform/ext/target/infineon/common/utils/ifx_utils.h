@@ -44,4 +44,8 @@
 
 #define IFX_UNUSED(x)  ((void)x)
 
+/* Concatenates memory region name into CYMEM_* macro name */
+#define IFX_CYMEM_NAME_(prefix, region, suffix)     prefix ## region ## suffix
+#define IFX_CYMEM_NAME(prefix, region, suffix)      IFX_CYMEM_NAME_(prefix, region, suffix)
+
 #endif /* IFX_UTILS_H */

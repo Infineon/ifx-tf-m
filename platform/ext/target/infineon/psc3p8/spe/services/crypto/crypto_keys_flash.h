@@ -22,21 +22,31 @@
 
 /* These defines come directly from Boot RAM team */
 #define IFX_HUK_CRYPTO_KEYS_MAX_LEN                        32U
-#define IFX_IAK_CRYPTO_KEYS_MAX_LEN                        66U
+/* Largest IAK private key: SECP521R1 scalar (d) */
+#define IFX_IAK_CRYPTO_KEYS_PRIVATE_MAX_LEN                66U
+/* Largest IAK public key: SECP521R1 uncompressed point (0x04 || X || Y) */
+#define IFX_IAK_CRYPTO_KEYS_PUBLIC_MAX_LEN                 133U
 
 #if (IFX_HUK_CRYPTO_KEYS_MAX_LEN > TFM_BUILTIN_MAX_KEY_LEN) || \
-    (IFX_IAK_CRYPTO_KEYS_MAX_LEN > TFM_BUILTIN_MAX_KEY_LEN)
+    (IFX_IAK_CRYPTO_KEYS_PRIVATE_MAX_LEN > TFM_BUILTIN_MAX_KEY_LEN)
 #error "HUK or IAK key length exceeds the maximum allowed length"
+#endif
+
+#if defined(IFX_CRYPTO_KEYS_IAK_PUBLIC_AVAILABLE) && \
+    (IFX_IAK_CRYPTO_KEYS_PUBLIC_MAX_LEN > TFM_BUILTIN_MAX_KEY_LEN)
+#error "IAK public key length exceeds the maximum allowed length"
 #endif
 
 typedef __PACKED_STRUCT {
     uint8_t huk[IFX_HUK_CRYPTO_KEYS_MAX_LEN]; /* expected key AES-256 (size 32 bytes) */
-    /* IAK private */
     uint32_t iak_key_type;
-    uint8_t iak[IFX_IAK_CRYPTO_KEYS_MAX_LEN]; /* expected keys:
-                        An asymmetric IAK, ECC curve is SECP256R1 (size 32 bytes),
-                        SECP384R1 (size 48 bytes) or SECP521R1 (size 66 bytes)
-                        A symmetric 256-bit IAK, AES-256 (size 32 bytes) */
+    /* Symmetric IAK: the raw 256-bit AES key.
+     * Asymmetric IAK: the public key (0x04 || X || Y) immediately followed by
+     * the private key (d), both big-endian and without padding in between:
+     *   SECP256R1 - 65 + 32 bytes, SECP384R1 - 97 + 48 bytes,
+     *   SECP521R1 - 133 + 66 bytes.
+     * The private key is therefore not word-aligned. */
+    uint8_t iak[IFX_IAK_CRYPTO_KEYS_PUBLIC_MAX_LEN + IFX_IAK_CRYPTO_KEYS_PRIVATE_MAX_LEN];
 } ifx_plat_keys_t;
 
 #define IFX_CRYPTO_KEYS_PTR                         ((const ifx_plat_keys_t *)0x13407604U)
@@ -44,9 +54,16 @@ typedef __PACKED_STRUCT {
 /* Each key's location and stored size are derived from the overlay struct. */
 #define IFX_CRYPTO_KEYS_HUK_ADDR                    (IFX_CRYPTO_KEYS_PTR->huk)
 #define IFX_CRYPTO_KEYS_HUK_STORED_SIZE             (sizeof(IFX_CRYPTO_KEYS_PTR->huk))
-#define IFX_CRYPTO_KEYS_IAK_ADDR                    (IFX_CRYPTO_KEYS_PTR->iak)
-#define IFX_CRYPTO_KEYS_IAK_STORED_SIZE             (sizeof(IFX_CRYPTO_KEYS_PTR->iak))
 #define IFX_CRYPTO_KEYS_IAK_KEY_TYPE                (IFX_CRYPTO_KEYS_PTR->iak_key_type)
+/* Private (or symmetric) IAK follows the public key, whose size depends on the key type */
+#define IFX_CRYPTO_KEYS_IAK_ADDR                    (&IFX_CRYPTO_KEYS_PTR->iak[ \
+    IFX_CRYPTO_KEYS_IAK_PUBLIC_LEN_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE)])
+#define IFX_CRYPTO_KEYS_IAK_STORED_SIZE             \
+    ((size_t)IFX_CRYPTO_KEYS_IAK_KEY_LEN_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE))
+/* Public IAK is stored right after the key type */
+#define IFX_CRYPTO_KEYS_IAK_PUBLIC_ADDR             (IFX_CRYPTO_KEYS_PTR->iak)
+#define IFX_CRYPTO_KEYS_IAK_PUBLIC_STORED_SIZE      \
+    ((size_t)IFX_CRYPTO_KEYS_IAK_PUBLIC_LEN_BY_TYPE(IFX_CRYPTO_KEYS_IAK_KEY_TYPE))
 
 #define IFX_CRYPTO_KEYS_HUK_KEY_BITS                256
 #define IFX_CRYPTO_KEYS_HUK_KEY_LEN                 PSA_KEY_EXPORT_ECC_KEY_PAIR_MAX_SIZE(256u)
@@ -62,6 +79,9 @@ typedef __PACKED_STRUCT {
 #define IFX_CRYPTO_KEYS_IAK_SYMMETRIC_TYPE          PSA_KEY_TYPE_AES
 #define IFX_CRYPTO_KEYS_IAK_SYMMETRIC_KEY_BITS      128u
 #define IFX_CRYPTO_KEYS_IAK_SYMMETRIC_KEY_LEN       16u
+
+/* A symmetric IAK has no public key */
+#define IFX_CRYPTO_KEYS_IAK_PUBLIC_LEN_BY_TYPE(key_type) (0U)
 
 #define IFX_CRYPTO_KEYS_IAK_KEY_BITS_BY_TYPE(key_type) \
     (((key_type) == IFX_IAK_CRYPTO_KEYS_TYPE_SYMMETRIC) ? IFX_CRYPTO_KEYS_IAK_SYMMETRIC_KEY_BITS : 0U)
@@ -89,6 +109,13 @@ typedef __PACKED_STRUCT {
 #define IFX_CRYPTO_KEYS_IAK_SECP521R1_TYPE          PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_SECP_R1)
 #define IFX_CRYPTO_KEYS_IAK_SECP521R1_KEY_BITS      521
 #define IFX_CRYPTO_KEYS_IAK_SECP521R1_KEY_LEN       PSA_KEY_EXPORT_ECC_KEY_PAIR_MAX_SIZE(521u)
+/* All supported asymmetric IAK curves are SECP R1 */
+#define IFX_CRYPTO_KEYS_IAK_PUBLIC_TYPE             PSA_KEY_TYPE_ECC_PUBLIC_KEY(PSA_ECC_FAMILY_SECP_R1)
+
+#define IFX_CRYPTO_KEYS_IAK_PUBLIC_LEN_BY_TYPE(key_type) \
+    (((key_type) == IFX_IAK_CRYPTO_KEYS_TYPE_ASYMMETRIC_SECP256R1) ? PSA_KEY_EXPORT_ECC_PUBLIC_KEY_MAX_SIZE(256u) : \
+    (((key_type) == IFX_IAK_CRYPTO_KEYS_TYPE_ASYMMETRIC_SECP384R1) ? PSA_KEY_EXPORT_ECC_PUBLIC_KEY_MAX_SIZE(384u) : \
+    (((key_type) == IFX_IAK_CRYPTO_KEYS_TYPE_ASYMMETRIC_SECP521R1) ? PSA_KEY_EXPORT_ECC_PUBLIC_KEY_MAX_SIZE(521u) : 0U)))
 
 #define IFX_CRYPTO_KEYS_IAK_KEY_BITS_BY_TYPE(key_type) \
     (((key_type) == IFX_IAK_CRYPTO_KEYS_TYPE_ASYMMETRIC_SECP256R1) ? IFX_CRYPTO_KEYS_IAK_SECP256R1_KEY_BITS : \

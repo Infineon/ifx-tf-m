@@ -23,8 +23,51 @@ config ATTEST_KEY_BITS
     help
       The size of the initial attestation key in bits
 
+choice ATTEST_ASYM_KEY_TYPE_CHOICE
+    prompt "Asymmetric attestation key type"
+    depends on !SYMMETRIC_INITIAL_ATTESTATION
+    default ATTEST_ASYM_KEY_TYPE_ECDSA
+    help
+      Select the signature scheme used for asymmetric initial attestation.
+
+    config ATTEST_ASYM_KEY_TYPE_ECDSA
+        bool "ECDSA"
+
+    config ATTEST_ASYM_KEY_TYPE_MLDSA
+        bool "ML-DSA"
+endchoice
+
+config ATTEST_ASYM_KEY_TYPE
+    string
+    default "ECDSA" if ATTEST_ASYM_KEY_TYPE_ECDSA
+    default "MLDSA" if ATTEST_ASYM_KEY_TYPE_MLDSA
+
+choice ATTEST_MLDSA_KEY_SIZE_CHOICE
+    prompt "ML-DSA parameter set"
+    depends on ATTEST_ASYM_KEY_TYPE_MLDSA
+    default ATTEST_MLDSA_65
+    help
+      Select the ML-DSA parameter set used for initial attestation.
+
+    config ATTEST_MLDSA_44
+        bool "ML-DSA-44"
+    config ATTEST_MLDSA_65
+        bool "ML-DSA-65"
+    config ATTEST_MLDSA_87
+        bool "ML-DSA-87"
+endchoice
+
+config ATTEST_MLDSA_KEY_SIZE
+    int
+    default 44 if ATTEST_MLDSA_44
+    default 65 if ATTEST_MLDSA_65
+    default 87 if ATTEST_MLDSA_87
+
 config PSA_INITIAL_ATTEST_MAX_TOKEN_SIZE
     hex  "The maximum possible size of a token"
+    default 0x1600 if ATTEST_MLDSA_87
+    default 0x1000 if ATTEST_MLDSA_65
+    default 0xD00  if ATTEST_MLDSA_44
     default 0x250
 
 endif

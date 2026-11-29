@@ -27,9 +27,9 @@ extern struct ifx_driver_smif_mem_t        ifx_smif_0_memory_config;
 /* RRAMC0 is Non-Secure for this device */
 #define IFX_RRAMC0                  IFX_NS_ADDRESS_ALIAS_T(RRAMC_Type*, RRAMC0)
 
-/* SMIF is Non-Secure for this device */
-#define IFX_SMIF_HW                 IFX_NS_ADDRESS_ALIAS_T(SMIF_Type*, \
-                                                           CYBSP_SMIF_CORE_0_XSPI_FLASH_HW)
+/* SMIF is Secure for this device */
+#define IFX_SMIF_HW                 IFX_S_ADDRESS_ALIAS_T(SMIF_Type*, \
+                                                          CYBSP_SMIF_CORE_0_XSPI_FLASH_HW)
 
 /* Non-Secure alias for NS SFLASH on this device */
 #define IFX_NON_SECURE_SFLASH_BASE  IFX_NS_ADDRESS_ALIAS_T(NON_SECURE_SFLASH_Type*, \

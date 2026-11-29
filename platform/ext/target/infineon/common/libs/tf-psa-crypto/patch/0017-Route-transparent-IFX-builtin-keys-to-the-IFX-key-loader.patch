@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bohdan Hunko <Bohdan.Hunko@infineon.com>
+Date: Mon, 2 Nov 2026 15:45:00 +0200
+Subject: [PATCH] Route transparent IFX builtin keys to the IFX key loader
+
+Allow IFX builtin keys to be declared with the local storage location.
+The key material is then loaded into the key slot by
+ifx_mbedtls_get_builtin_key() and used by the transparent drivers.
+This is needed for keys which the SE does not support, e.g. ML-DSA.
+
+---
+ core/psa_crypto_driver_wrappers_no_static.c                | 14 ++++++++++++++
+ .../psa_crypto_driver_wrappers_no_static.c.jinja           | 14 ++++++++++++++
+ 2 files changed, 28 insertions(+)
+diff --git a/core/psa_crypto_driver_wrappers_no_static.c b/core/psa_crypto_driver_wrappers_no_static.c
+index 00a3a2b..60a2846 100644
+--- a/core/psa_crypto_driver_wrappers_no_static.c
++++ b/core/psa_crypto_driver_wrappers_no_static.c
+@@ -230,6 +230,19 @@ psa_status_t psa_driver_wrapper_get_key_buffer_size(
+             case PSA_KEY_LOCATION_IFX_SE:
+                 *key_buffer_size = sizeof( ifx_se_key_id_fih_t );
+                 return( PSA_SUCCESS );
++        #if defined(IFX_PSA_CRYPTO_BUILTIN_KEYS)
++            /* Transparent builtin keys whose material is held in the slot */
++            case PSA_KEY_LOCATION_LOCAL_STORAGE:
++                if( !psa_key_id_is_builtin(
++                        MBEDTLS_SVC_KEY_ID_GET_KEY_ID(
++                            psa_get_key_id( attributes ) ) ) )
++                {
++                    return( PSA_ERROR_INVALID_ARGUMENT );
++                }
++                *key_buffer_size = PSA_EXPORT_KEY_OUTPUT_SIZE( key_type, key_bits );
++                return( ( *key_buffer_size != 0 ) ?
++                        PSA_SUCCESS : PSA_ERROR_NOT_SUPPORTED );
++        #endif /* IFX_PSA_CRYPTO_BUILTIN_KEYS */
+         #endif /* IFX_PSA_SE_DPA_PRESENT */
+         #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
+ 
+@@ -413,6 +426,7 @@ psa_status_t psa_driver_wrapper_get_builtin_key(
+ 
+ #if defined(IFX_PSA_SE_DPA_PRESENT) && defined(IFX_PSA_CRYPTO_BUILTIN_KEYS)
+     case PSA_KEY_LOCATION_IFX_SE:
++    case PSA_KEY_LOCATION_LOCAL_STORAGE:
+         return( ifx_mbedtls_get_builtin_key(
+             slot_number,
+             attributes,
+diff --git a/scripts/data_files/driver_templates/psa_crypto_driver_wrappers_no_static.c.jinja b/scripts/data_files/driver_templates/psa_crypto_driver_wrappers_no_static.c.jinja
+index 3f34c36..ef692c9 100644
+--- a/scripts/data_files/driver_templates/psa_crypto_driver_wrappers_no_static.c.jinja
++++ b/scripts/data_files/driver_templates/psa_crypto_driver_wrappers_no_static.c.jinja
+@@ -176,6 +176,19 @@ psa_status_t psa_driver_wrapper_get_key_buffer_size(
+             case PSA_KEY_LOCATION_IFX_SE:
+                 *key_buffer_size = sizeof( ifx_se_key_id_fih_t );
+                 return( PSA_SUCCESS );
++        #if defined(IFX_PSA_CRYPTO_BUILTIN_KEYS)
++            /* Transparent builtin keys whose material is held in the slot */
++            case PSA_KEY_LOCATION_LOCAL_STORAGE:
++                if( !psa_key_id_is_builtin(
++                        MBEDTLS_SVC_KEY_ID_GET_KEY_ID(
++                            psa_get_key_id( attributes ) ) ) )
++                {
++                    return( PSA_ERROR_INVALID_ARGUMENT );
++                }
++                *key_buffer_size = PSA_EXPORT_KEY_OUTPUT_SIZE( key_type, key_bits );
++                return( ( *key_buffer_size != 0 ) ?
++                        PSA_SUCCESS : PSA_ERROR_NOT_SUPPORTED );
++        #endif /* IFX_PSA_CRYPTO_BUILTIN_KEYS */
+         #endif /* IFX_PSA_SE_DPA_PRESENT */
+         #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
+ 
+@@ -333,6 +346,7 @@ key_buffer_length
+ 
+ #if defined(IFX_PSA_SE_DPA_PRESENT) && defined(IFX_PSA_CRYPTO_BUILTIN_KEYS)
+     case PSA_KEY_LOCATION_IFX_SE:
++    case PSA_KEY_LOCATION_LOCAL_STORAGE:
+         return( ifx_mbedtls_get_builtin_key(
+             slot_number,
+             attributes,
+--
+2.43.0

@@ -19,6 +19,7 @@ extern "C" {
 
 #include "cymem_memory_locations.h"
 #include "ifx_tfm_image_config.h"
+#include "ifx_utils.h"
 #include "mxs22.h"
 
 #ifdef IFX_LINKER_SCRIPT
@@ -54,17 +55,17 @@ extern "C" {
 *******************************************************************************/
 
 
-#define IFX_FLASH_SBUS_BASE              IFX_UNSIGNED(0x22000000)
-#define IFX_FLASH_CBUS_BASE              IFX_UNSIGNED(0x02000000)
-#define IFX_FLASH_SIZE                   IFX_UNSIGNED(0x00080000)
+#define IFX_FLASH_SBUS_BASE              CY_FLASH_NS_SBUS_BASE
+#define IFX_FLASH_CBUS_BASE              CY_FLASH_NS_CBUS_BASE
+#define IFX_FLASH_SIZE                   CY_FLASH_SIZE
 
-#define IFX_SRAM0_SBUS_BASE              IFX_UNSIGNED(0x24000000)
-#define IFX_SRAM0_CBUS_BASE              IFX_UNSIGNED(0x04000000)
-#define IFX_SRAM0_SIZE                   IFX_UNSIGNED(0x00010000)
+#define IFX_SRAM0_SBUS_BASE              CY_SRAM_NS_SBUS_BASE
+#define IFX_SRAM0_CBUS_BASE              CY_SRAM_NS_CBUS_BASE
+#define IFX_SRAM0_SIZE                   (CY_SRAM_SIZE / CY_IP_MXSRAMC_INSTANCES)
 
-#define IFX_SRAM1_SBUS_BASE              IFX_UNSIGNED(0x24010000)
-#define IFX_SRAM1_CBUS_BASE              IFX_UNSIGNED(0x04010000)
-#define IFX_SRAM1_SIZE                   IFX_UNSIGNED(0x00010000)
+#define IFX_SRAM1_SBUS_BASE              (IFX_SRAM0_SBUS_BASE + IFX_SRAM0_SIZE)
+#define IFX_SRAM1_CBUS_BASE              (IFX_SRAM0_CBUS_BASE + IFX_SRAM0_SIZE)
+#define IFX_SRAM1_SIZE                   (CY_SRAM_SIZE / CY_IP_MXSRAMC_INSTANCES)
 
 
 /*******************************************************************************
@@ -76,6 +77,14 @@ extern "C" {
  * .h/.c files but linker symbols for .ld/.sct/.icf files, so #ifdef for memory
  * areas can not be based on them, thus _LOCATION (which is always a define)
  * should used.
+ *
+ * Regions in this file must be built with IFX_CYMEM_NAME from region names
+ * (IFX_..._REGION) generated into ifx_tfm_image_config.h by Edge Protect
+ * solution personality, so that they are fully configurable by the user.
+ * Memory personality macro names must not be hardcoded here.
+ *
+ * Region names have defaults for backward compatibility with designs that use
+ * Edge Protect solution personality 1.x, which does not generate them.
  */
 
 
@@ -85,24 +94,33 @@ extern "C" {
 
 
 /******************************** TFM ITS area ********************************/
-#define IFX_TFM_ITS_OFFSET                          CYMEM_CM33_0_S_TFM_ITS_OFFSET
-#define IFX_TFM_ITS_ADDR                            CYMEM_CM33_0_S_TFM_ITS_S_START
-#define IFX_TFM_ITS_SIZE                            CYMEM_CM33_0_S_TFM_ITS_SIZE
-#define IFX_TFM_ITS_LOCATION                        CYMEM_CM33_0_S_TFM_ITS_LOCATION
+#ifndef IFX_TFM_ITS_REGION
+#define IFX_TFM_ITS_REGION                          TFM_ITS
+#endif /* IFX_TFM_ITS_REGION */
+#define IFX_TFM_ITS_OFFSET                          IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_ITS_REGION, _OFFSET)
+#define IFX_TFM_ITS_ADDR                            IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_ITS_REGION, _S_START)
+#define IFX_TFM_ITS_SIZE                            IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_ITS_REGION, _SIZE)
+#define IFX_TFM_ITS_LOCATION                        IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_ITS_REGION, _LOCATION)
 
 
 /******************************** TFM PS area *********************************/
-#define IFX_TFM_PS_OFFSET                           CYMEM_CM33_0_S_TFM_PS_OFFSET
-#define IFX_TFM_PS_ADDR                             CYMEM_CM33_0_S_TFM_PS_S_START
-#define IFX_TFM_PS_SIZE                             CYMEM_CM33_0_S_TFM_PS_SIZE
-#define IFX_TFM_PS_LOCATION                         CYMEM_CM33_0_S_TFM_PS_LOCATION
+#ifndef IFX_TFM_PS_REGION
+#define IFX_TFM_PS_REGION                           TFM_PS
+#endif /* IFX_TFM_PS_REGION */
+#define IFX_TFM_PS_OFFSET                           IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_PS_REGION, _OFFSET)
+#define IFX_TFM_PS_ADDR                             IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_PS_REGION, _S_START)
+#define IFX_TFM_PS_SIZE                             IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_PS_REGION, _SIZE)
+#define IFX_TFM_PS_LOCATION                         IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_PS_REGION, _LOCATION)
 
 
 /****************************** NV counters area ******************************/
-#define IFX_TFM_NV_COUNTERS_AREA_OFFSET             CYMEM_CM33_0_S_TFM_NV_COUNTERS_OFFSET
-#define IFX_TFM_NV_COUNTERS_AREA_ADDR               CYMEM_CM33_0_S_TFM_NV_COUNTERS_S_START
-#define IFX_TFM_NV_COUNTERS_AREA_SIZE               CYMEM_CM33_0_S_TFM_NV_COUNTERS_SIZE
-#define IFX_TFM_NV_COUNTERS_AREA_LOCATION           CYMEM_CM33_0_S_TFM_NV_COUNTERS_LOCATION
+#ifndef IFX_TFM_NV_COUNTERS_AREA_REGION
+#define IFX_TFM_NV_COUNTERS_AREA_REGION             TFM_NV_COUNTERS
+#endif /* IFX_TFM_NV_COUNTERS_AREA_REGION */
+#define IFX_TFM_NV_COUNTERS_AREA_OFFSET             IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_NV_COUNTERS_AREA_REGION, _OFFSET)
+#define IFX_TFM_NV_COUNTERS_AREA_ADDR               IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_NV_COUNTERS_AREA_REGION, _S_START)
+#define IFX_TFM_NV_COUNTERS_AREA_SIZE               IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_NV_COUNTERS_AREA_REGION, _SIZE)
+#define IFX_TFM_NV_COUNTERS_AREA_LOCATION           IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_NV_COUNTERS_AREA_REGION, _LOCATION)
 
 
 /*******************************************************************************
@@ -111,21 +129,28 @@ extern "C" {
 
 
 /************************* TFM image execution region *************************/
-/**
- * Following macro are generated by Edge Protect solution personality:
- *  - IFX_TFM_IMAGE_EXECUTE_REGION_NAME
- *  - IFX_TFM_IMAGE_EXECUTE_OFFSET
- *  - IFX_TFM_IMAGE_EXECUTE_ADDR
- *  - IFX_TFM_IMAGE_EXECUTE_SIZE
- *  - IFX_TFM_IMAGE_EXECUTE_LOCATION
- */
+#ifndef IFX_TFM_IMAGE_EXECUTE_REGION
+#define IFX_TFM_IMAGE_EXECUTE_REGION                IFX_TFM_IMAGE_EXECUTE_REGION_NAME
+#endif /* IFX_TFM_IMAGE_EXECUTE_REGION */
+/* C-Bus aliasing is used for code execution */
+/* Edge Protect solution personality 1.x generates these macros itself */
+#ifndef IFX_TFM_IMAGE_EXECUTE_OFFSET
+#define IFX_TFM_IMAGE_EXECUTE_OFFSET                IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_IMAGE_EXECUTE_REGION, _OFFSET)
+#define IFX_TFM_IMAGE_EXECUTE_ADDR                  IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_IMAGE_EXECUTE_REGION, _C_S_START)
+#define IFX_TFM_IMAGE_EXECUTE_SIZE                  IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_IMAGE_EXECUTE_REGION, _SIZE)
+#define IFX_TFM_IMAGE_EXECUTE_LOCATION              IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_IMAGE_EXECUTE_REGION, _LOCATION)
+#endif /* IFX_TFM_IMAGE_EXECUTE_OFFSET */
+
 
 /*********************** CM33 NS image execution region ***********************/
+#ifndef IFX_CM33_NS_IMAGE_EXECUTE_REGION
+#define IFX_CM33_NS_IMAGE_EXECUTE_REGION            m33ns_nvm
+#endif /* IFX_CM33_NS_IMAGE_EXECUTE_REGION */
 /* C-Bus aliasing is used for code execution */
-#define IFX_CM33_NS_IMAGE_EXECUTE_OFFSET            CYMEM_CM33_0_m33ns_nvm_OFFSET
-#define IFX_CM33_NS_IMAGE_EXECUTE_ADDR              CYMEM_CM33_0_m33ns_nvm_C_START
-#define IFX_CM33_NS_IMAGE_EXECUTE_SIZE              CYMEM_CM33_0_m33ns_nvm_SIZE
-#define IFX_CM33_NS_IMAGE_EXECUTE_LOCATION          CYMEM_CM33_0_m33ns_nvm_LOCATION
+#define IFX_CM33_NS_IMAGE_EXECUTE_OFFSET            IFX_CYMEM_NAME(CYMEM_CM33_0_, IFX_CM33_NS_IMAGE_EXECUTE_REGION, _OFFSET)
+#define IFX_CM33_NS_IMAGE_EXECUTE_ADDR              IFX_CYMEM_NAME(CYMEM_CM33_0_, IFX_CM33_NS_IMAGE_EXECUTE_REGION, _C_START)
+#define IFX_CM33_NS_IMAGE_EXECUTE_SIZE              IFX_CYMEM_NAME(CYMEM_CM33_0_, IFX_CM33_NS_IMAGE_EXECUTE_REGION, _SIZE)
+#define IFX_CM33_NS_IMAGE_EXECUTE_LOCATION          IFX_CYMEM_NAME(CYMEM_CM33_0_, IFX_CM33_NS_IMAGE_EXECUTE_REGION, _LOCATION)
 
 
 /*******************************************************************************
@@ -134,17 +159,13 @@ extern "C" {
 
 
 /******************************* TFM data area ********************************/
-#define IFX_TFM_DATA_OFFSET                         CYMEM_CM33_0_S_m33_data_OFFSET
-#define IFX_TFM_DATA_ADDR                           CYMEM_CM33_0_S_m33_data_S_START
-#define IFX_TFM_DATA_SIZE                           CYMEM_CM33_0_S_m33_data_SIZE
-#define IFX_TFM_DATA_LOCATION                       CYMEM_CM33_0_S_m33_data_LOCATION
-
-
-/***************************** CM33 NS data area ******************************/
-#define IFX_CM33_NS_DATA_OFFSET                     CYMEM_CM33_0_m33ns_data_OFFSET
-#define IFX_CM33_NS_DATA_ADDR                       CYMEM_CM33_0_m33ns_data_START
-#define IFX_CM33_NS_DATA_SIZE                       CYMEM_CM33_0_m33ns_data_SIZE
-#define IFX_CM33_NS_DATA_LOCATION                   CYMEM_CM33_0_m33ns_data_LOCATION
+#ifndef IFX_TFM_DATA_REGION
+#define IFX_TFM_DATA_REGION                         m33_data
+#endif /* IFX_TFM_DATA_REGION */
+#define IFX_TFM_DATA_OFFSET                         IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_DATA_REGION, _OFFSET)
+#define IFX_TFM_DATA_ADDR                           IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_DATA_REGION, _S_START)
+#define IFX_TFM_DATA_SIZE                           IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_DATA_REGION, _SIZE)
+#define IFX_TFM_DATA_LOCATION                       IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_DATA_REGION, _LOCATION)
 
 
 /*******************************************************************************
@@ -153,54 +174,16 @@ extern "C" {
 
 
 /************************** Boot shared data region ***************************/
-#define IFX_TFM_BOOT_SHARED_DATA_OFFSET             CYMEM_CM33_0_S_m33_shared_OFFSET
-#define IFX_TFM_BOOT_SHARED_DATA_ADDR               CYMEM_CM33_0_S_m33_shared_S_START
-#define IFX_TFM_BOOT_SHARED_DATA_SIZE               CYMEM_CM33_0_S_m33_shared_SIZE
-#define IFX_TFM_BOOT_SHARED_DATA_LOCATION           CYMEM_CM33_0_S_m33_shared_LOCATION
+#ifndef IFX_TFM_BOOT_SHARED_DATA_REGION
+#define IFX_TFM_BOOT_SHARED_DATA_REGION             m33_shared
+#endif /* IFX_TFM_BOOT_SHARED_DATA_REGION */
+#define IFX_TFM_BOOT_SHARED_DATA_OFFSET             IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_BOOT_SHARED_DATA_REGION, _OFFSET)
+#define IFX_TFM_BOOT_SHARED_DATA_ADDR               IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_BOOT_SHARED_DATA_REGION, _S_START)
+#define IFX_TFM_BOOT_SHARED_DATA_SIZE               IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_BOOT_SHARED_DATA_REGION, _SIZE)
+#define IFX_TFM_BOOT_SHARED_DATA_LOCATION           IFX_CYMEM_NAME(CYMEM_CM33_0_S_, IFX_TFM_BOOT_SHARED_DATA_REGION, _LOCATION)
 
 
-/*******************************************************************************
-******************************** Shared memory *********************************
-*******************************************************************************/
-#define IFX_CM33_NS_SHARED_MEMORY_OFFSET            CYMEM_CM33_0_m33ns_shm_data_OFFSET
-#define IFX_CM33_NS_SHARED_MEMORY_ADDR              CYMEM_CM33_0_m33ns_shm_data_START
-#define IFX_CM33_NS_SHARED_MEMORY_SIZE              CYMEM_CM33_0_m33ns_shm_data_SIZE
-#define IFX_CM33_NS_SHARED_MEMORY_LOCATION          CYMEM_CM33_0_m33ns_shm_data_LOCATION
-
-
-/*******************************************************************************
-******************************** Tests regions *********************************
-*******************************************************************************/
-
-
-/******************** Test memory region for isolation test *******************/
-#define IFX_TEST_PROT_PARTITION_MEMORY_OFFSET       CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_OFFSET
-#define IFX_TEST_PROT_PARTITION_MEMORY_ADDR         CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_S_START
-#define IFX_TEST_PROT_PARTITION_MEMORY_SIZE         CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_SIZE
-#define IFX_TEST_PROT_PARTITION_MEMORY_LOCATION     CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_LOCATION
-
-
-/******************** Test memory region for isolation test *******************/
-#define IFX_TEST_AROT_PARTITION_MEMORY_OFFSET       CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_OFFSET
-#define IFX_TEST_AROT_PARTITION_MEMORY_ADDR         CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_S_START
-#define IFX_TEST_AROT_PARTITION_MEMORY_SIZE         CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_SIZE
-#define IFX_TEST_AROT_PARTITION_MEMORY_LOCATION     CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_LOCATION
-
-
-/* Reuse isolation test regions for PSA tests to save memory */
-/***************** PSA arch tests - FF server partition memory ****************/
-#define IFX_FF_TEST_SERVER_PARTITION_MMIO_OFFSET    CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_OFFSET
-#define IFX_FF_TEST_SERVER_PARTITION_MMIO_ADDR      CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_S_START
-#define IFX_FF_TEST_SERVER_PARTITION_MMIO_SIZE      CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_SIZE
-#define IFX_FF_TEST_SERVER_PARTITION_MMIO_LOCATION  CYMEM_CM33_0_S_TEST_PROT_PARTITION_MEMORY_LOCATION
-
-
-/* Reuse isolation test regions for PSA tests to save memory */
-/***************** PSA arch tests - FF driver partition memory ****************/
-#define IFX_FF_TEST_DRIVER_PARTITION_MMIO_OFFSET    CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_OFFSET
-#define IFX_FF_TEST_DRIVER_PARTITION_MMIO_ADDR      CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_S_START
-#define IFX_FF_TEST_DRIVER_PARTITION_MMIO_SIZE      CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_SIZE
-#define IFX_FF_TEST_DRIVER_PARTITION_MMIO_LOCATION  CYMEM_CM33_0_S_TEST_AROT_PARTITION_MEMORY_LOCATION
+#include "project_optional_memory_regions.h"
 
 
 #ifdef __cplusplus

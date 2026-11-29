@@ -42,7 +42,13 @@ set(CRYPTO_TFM_BUILTIN_KEYS_DRIVER   OFF         CACHE BOOL      "Whether to all
 
 set(IFX_USE_SW_SHA                   OFF         CACHE BOOL      "Whether to compute SHA256 by software implementation")
 
-set(IFX_INITIAL_ATTESTATION_SE_RT    ON          CACHE BOOL      "SE RT Services related implementation of Initial attestation token")
+if(ATTEST_ASYM_KEY_TYPE STREQUAL "MLDSA")
+    # SE RT Services cannot create an ML-DSA token, so TF-M creates it and
+    # signs it with WolfCrypt.
+    set(IFX_INITIAL_ATTESTATION_SE_RT    OFF         CACHE BOOL      "SE RT Services related implementation of Initial attestation token")
+else()
+    set(IFX_INITIAL_ATTESTATION_SE_RT    ON          CACHE BOOL      "SE RT Services related implementation of Initial attestation token")
+endif()
 
 set(PS_AES_KEY_USAGE_LIMIT           100000      CACHE STRING    "Number of blocks to use a key for before changing it. 0 for no limit")
 

@@ -104,9 +104,9 @@ if (IFX_MBEDTLS_ACCELERATION_ENABLED)
         PRIVATE
             $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hw.c>
             $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_mem_v2.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_trng.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_trng.c>
             $<$<AND:$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},CRYPTOLITE>,$<BOOL:${IFX_CRYPTOLITE_INCLUDE_SHA}>>:${IFX_PDL_LIB_PATH}/drivers/source/cy_cryptolite_sha.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},CRYPTOLITE>:${IFX_PDL_LIB_PATH}/drivers/source/cy_cryptolite_trng.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},CRYPTOLITE>:${IFX_PDL_LIB_PATH}/drivers/source/cy_cryptolite_trng.c>
     )
 elseif ((NOT PLATFORM_DEFAULT_NV_SEED) OR (TFM_FIH_PROFILE STREQUAL "HIGH"))
     # Even if MBEDTLS acceleration is disabled, TRNG driver is needed to support
@@ -114,10 +114,10 @@ elseif ((NOT PLATFORM_DEFAULT_NV_SEED) OR (TFM_FIH_PROFILE STREQUAL "HIGH"))
     #   2. FIH delay generation in HIGH profile
     target_sources(ifx_pdl_s
         PRIVATE
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hw.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_mem_v2.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_trng.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},CRYPTOLITE>:${IFX_PDL_LIB_PATH}/drivers/source/cy_cryptolite_trng.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hw.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_mem_v2.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_trng.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},CRYPTOLITE>:${IFX_PDL_LIB_PATH}/drivers/source/cy_cryptolite_trng.c>
     )
 endif()
 
@@ -242,26 +242,40 @@ if (IFX_MBEDTLS_ACCELERATION_ENABLED)
     elseif(IFX_MBEDTLS_ACCELERATOR_TYPE STREQUAL "MXCRYPTO")
         target_sources(ifx_pdl_mbedtls_acceleration
             PRIVATE
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_aes_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_cmac_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_crc_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_domain_params.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_ec25519.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_ecdsa.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_eddsa.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_key_gen.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_nist_p.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hkdf_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hmac_v2.c
                 ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hw.c
                 ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_mem_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_poly1305.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_rsa.c
                 ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_sha_v2.c
-                ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_vu.c
                 ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_utils.c
                 ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto.c
         )
+
+        # Not every device provides all MXCRYPTO functions. Sources of
+        # functions that are missing in the device PDL are skipped.
+        set(IFX_PDL_MXCRYPTO_OPTIONAL_SOURCES
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_aes_v2.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_cmac_v2.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_crc_v2.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_domain_params.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_ec25519.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_ecdsa.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_eddsa.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_key_gen.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_ecc_nist_p.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hkdf_v2.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_hmac_v2.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_poly1305.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_rsa.c
+            ${IFX_PDL_LIB_PATH}/drivers/source/cy_crypto_core_vu.c
+        )
+
+        foreach(pdl_optional_source IN LISTS IFX_PDL_MXCRYPTO_OPTIONAL_SOURCES)
+            if(EXISTS ${pdl_optional_source})
+                target_sources(ifx_pdl_mbedtls_acceleration
+                    PRIVATE
+                        ${pdl_optional_source}
+                )
+            endif()
+        endforeach()
     endif()
 
     target_link_libraries(ifx_pdl_mbedtls_acceleration

@@ -88,4 +88,48 @@
 #endif /* MULTI_CALL_HEAVY_TEST_STACK_SIZE */
 #endif /* defined(IFX_MTB_SRF) && defined(TFM_MULTI_CORE_TEST) && !IFX_LINKER_SCRIPT */
 
+/* WolfCrypt PQC operations require a larger Crypto engine buffer, sized by
+ * the largest ML-DSA parameter set enabled in the build. ML-DSA signing has
+ * the highest peak: the driver's key context plus the signing intermediates
+ * need 20.3 KB for ML-DSA-44, 27.3 KB for ML-DSA-65 and 34.8 KB for ML-DSA-87,
+ * including allocator headers. Each size leaves room for other allocations
+ * of the Crypto partition. */
+#if IFX_WOLFCRYPTO_ENABLED
+#if defined(IFX_WOLFCRYPTO_MLDSA_87_ENABLED)
+#define IFX_WOLFCRYPTO_ENGINE_BUF_SIZE  0xA000 /* 40 KB */
+#elif defined(IFX_WOLFCRYPTO_MLDSA_65_ENABLED)
+#define IFX_WOLFCRYPTO_ENGINE_BUF_SIZE  0x8000 /* 32 KB */
+#else /* defined(IFX_WOLFCRYPTO_MLDSA_87_ENABLED) */
+#define IFX_WOLFCRYPTO_ENGINE_BUF_SIZE  0x6000 /* 24 KB */
+#endif /* defined(IFX_WOLFCRYPTO_MLDSA_87_ENABLED) */
+#ifndef CRYPTO_ENGINE_BUF_SIZE
+#define CRYPTO_ENGINE_BUF_SIZE          IFX_WOLFCRYPTO_ENGINE_BUF_SIZE
+#elif CRYPTO_ENGINE_BUF_SIZE < IFX_WOLFCRYPTO_ENGINE_BUF_SIZE
+#warning "CRYPTO_ENGINE_BUF_SIZE too small, increased to IFX_WOLFCRYPTO_ENGINE_BUF_SIZE"
+#undef CRYPTO_ENGINE_BUF_SIZE
+#define CRYPTO_ENGINE_BUF_SIZE          IFX_WOLFCRYPTO_ENGINE_BUF_SIZE
+#endif /* CRYPTO_ENGINE_BUF_SIZE */
+#endif /* IFX_WOLFCRYPTO_ENABLED */
+
+/* ML-DSA attestation requires more stack due to larger key lengths */
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+#ifndef ATTEST_STACK_SIZE
+#define ATTEST_STACK_SIZE               0xC00
+#elif ATTEST_STACK_SIZE < 0xC00
+#warning "Attestation partition stack size ATTEST_STACK_SIZE too small, increased to 0xC00"
+#undef ATTEST_STACK_SIZE
+#define ATTEST_STACK_SIZE               0xC00
+#endif /* ATTEST_STACK_SIZE */
+
+/* Crypto iovec buffer must fit the ML-DSA signature and the full COSE
+ * to-be-signed input */
+#ifndef CRYPTO_IOVEC_BUFFER_SIZE
+#define CRYPTO_IOVEC_BUFFER_SIZE        0x1800
+#elif CRYPTO_IOVEC_BUFFER_SIZE < 0x1800
+#warning "CRYPTO_IOVEC_BUFFER_SIZE too small, increased to 0x1800"
+#undef CRYPTO_IOVEC_BUFFER_SIZE
+#define CRYPTO_IOVEC_BUFFER_SIZE        0x1800
+#endif /* CRYPTO_IOVEC_BUFFER_SIZE */
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
+
 #endif /* CONFIG_TFM_TARGET_IFX_COMMON_FEATURES_H */

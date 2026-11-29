@@ -541,6 +541,20 @@ const ifx_partition_info_t ifx_tfm_sp_ns_agent_tz_info = {
 #endif /* defined(IFX_PLATFORM_PRIVILEGED) && IFX_PLATFORM_PRIVILEGED == 1 */
 #endif /* TFM_PARTITION_PLATFORM */
 
+/************************** Initial Attestation *******************************/
+
+#ifdef TFM_PARTITION_INITIAL_ATTESTATION
+#if defined(IFX_INITIAL_ATTESTATION_PRIVILEGED) && IFX_INITIAL_ATTESTATION_PRIVILEGED == 1
+/* Use SPM domain for Initial Attestation partition */
+#define IFX_TFM_SP_INITIAL_ATTESTATION_CUSTOM_INFO          ifx_default_spm_partition_load_info
+#define IFX_TFM_SP_INITIAL_ATTESTATION_CUSTOM_DOMAIN(info)  IFX_PROTECT_SPM_DOMAIN
+#elif defined(IFX_INITIAL_ATTESTATION_PRIVILEGED)
+#error IFX_INITIAL_ATTESTATION_PRIVILEGED other than 1 is not supported
+#else /* defined(IFX_INITIAL_ATTESTATION_PRIVILEGED) && IFX_INITIAL_ATTESTATION_PRIVILEGED == 1 */
+/* Do nothing, default PRoT settings will be used */
+#endif /* defined(IFX_INITIAL_ATTESTATION_PRIVILEGED) && IFX_INITIAL_ATTESTATION_PRIVILEGED == 1 */
+#endif /* TFM_PARTITION_INITIAL_ATTESTATION */
+
 /******************************* Platform *************************************/
 
 #ifdef IFX_EXT_SP

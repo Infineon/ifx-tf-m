@@ -16,9 +16,6 @@ TF-M is configured by default with the following settings:
 | Fault Injection Hardening          | TFM_FIH_PROFILE                        | HIGH           |
 | MTB SRF Support                    | IFX_MTB_SRF                            | ON             |
 
-The Infineon Mbed TLS acceleration library version used by PSC3M6 is
-`release-v3.100.0`.
-
 Default configuration of TF-M should be run after the Bootloader (MCUBoot) in
 secure boot. In case TF-M is run after the Flash Boot without the secure boot,
 update BL2_HEADER_SIZE in makefile of secure project:

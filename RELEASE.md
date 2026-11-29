@@ -7,6 +7,10 @@ with the PSA Certified guidelines. Thus, TF-M allows relevant chips and devices 
 
 ## Changelog
 
+### v2.3.700
+* Added ML-DSA initial attestation token signing support.
+* Updated SMIF access on PSE84 to use the secure alias.
+
 ### v2.3.500
 * Add support for PQC.
 * Add crypto acceleration via ifx-tf-psa-crypto.

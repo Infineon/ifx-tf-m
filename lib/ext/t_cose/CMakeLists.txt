@@ -56,6 +56,13 @@ target_sources(tfm_t_cose_s
         ${T_COSE_PATH}/src/t_cose_sign1_verify.c
         ${T_COSE_PATH}/src/t_cose_signature_verify_main.c
 )
+if(NOT SYMMETRIC_INITIAL_ATTESTATION AND ATTEST_ASYM_KEY_TYPE STREQUAL "MLDSA")
+target_sources(tfm_t_cose_s
+    PRIVATE
+        ${T_COSE_PATH}/src/t_cose_signature_sign_mldsa.c
+        ${T_COSE_PATH}/src/t_cose_signature_verify_mldsa.c
+)
+endif()
 endif()
 
 target_include_directories(tfm_t_cose_s
@@ -76,6 +83,7 @@ target_compile_definitions(tfm_t_cose_s
         T_COSE_DISABLE_SHORT_CIRCUIT_SIGN
         $<$<OR:$<NOT:$<STREQUAL:${ATTEST_KEY_BITS},384>>,$<BOOL:${SYMMETRIC_INITIAL_ATTESTATION}>>:T_COSE_DISABLE_ES384>
         $<$<OR:$<NOT:$<STREQUAL:${ATTEST_KEY_BITS},521>>,$<BOOL:${SYMMETRIC_INITIAL_ATTESTATION}>>:T_COSE_DISABLE_ES512>
+        $<$<OR:$<NOT:$<STREQUAL:${ATTEST_ASYM_KEY_TYPE},MLDSA>>,$<BOOL:${SYMMETRIC_INITIAL_ATTESTATION}>>:T_COSE_DISABLE_ML_DSA>
 )
 
 target_link_libraries(tfm_t_cose_s

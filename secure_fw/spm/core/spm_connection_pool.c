@@ -20,6 +20,7 @@
 #endif
 
 /* Pools */
+TFM_COVERITY_DEVIATE_LINE(MISRA_C_2023_Rule_11_3, "Intentional pointer cast: pool buffer is aligned and holds the pool instance header")
 TFM_POOL_DECLARE(connection_pool, sizeof(struct connection_t),
                  CONFIG_TFM_CONN_HANDLE_MAX_NUM);
 

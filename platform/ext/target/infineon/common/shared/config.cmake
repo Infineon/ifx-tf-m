@@ -30,6 +30,7 @@ set(IFX_MTB_SCMI_LIB_PATH       "DOWNLOAD"  CACHE PATH "Path to Infineon MTB SCM
 set(IFX_MTB_SCMI_LIB_GIT_REMOTE "https://github.com/Infineon/mtb-scmi.git" CACHE STRING "Infineon MTB SCMI library repo URL")
 set(IFX_MTB_SCMI_LIB_VERSION    "release-v1.0.0" CACHE STRING "The version of Infineon MTB SCMI library to use")
 
-set(TFM_EXTRAS_GIT_REMOTE     "https://github.com/Infineon/ifx-tf-m-extras.git" CACHE STRING "The URL to retrieve tf-m-extras from")
-# IMPROVEMENT: Use release tag
-set(TFM_EXTRAS_REPO_VERSION   "develop" CACHE STRING "The version of the ifx-tf-m-extras repo to use")
+set(TFM_EXTRAS_GIT_REMOTE     "https://github.com/TrustedFirmware-M/tf-m-extras.git" CACHE STRING "The URL to retrieve tf-m-extras from")
+# Must be set only here, common for all platforms: the ifx_ext_sp partition is
+# taken from tf-m-extras and exported once for all platforms.
+set(TFM_EXTRAS_REPO_VERSION   "804aa175" CACHE STRING "The version of tf-m-extras to use")

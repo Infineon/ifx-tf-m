@@ -14,7 +14,7 @@ set(IFX_BSP_LIB_VERSION           "release-v2.2.0"  CACHE STRING "The version of
 
 set(IFX_DEVICE_DB_LIB_PATH        "DOWNLOAD"        CACHE PATH   "Path to target Device DB library (or DOWNLOAD to fetch automatically)")
 set(IFX_DEVICE_DB_LIB_GIT_REMOTE  "https://github.com/Infineon/device-db.git" CACHE STRING "Target Device DB library repo URL")
-set(IFX_DEVICE_DB_LIB_VERSION     "release-v4.41.0" CACHE STRING "The version of target Device DB library to use")
+set(IFX_DEVICE_DB_LIB_VERSION     "release-v4.42.0" CACHE STRING "The version of target Device DB library to use")
 
 set(IFX_BSP_DESIGN_FILE_PATH      "${CMAKE_CURRENT_LIST_DIR}/shared/design/${IFX_BSP_DESIGN_FILE_NAME}/design.modus" CACHE FILEPATH "Path to design.modus file to use for BSP code generation by Device Configurator.")
 

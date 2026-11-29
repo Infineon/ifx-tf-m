@@ -48,27 +48,6 @@
 #endif /* !defined CONFIG_TFM_SPM_THREAD_STACK_SIZE */
 #endif /* !defined CONFIG_TFM_USE_TRUSTZONE */
 
-#if IFX_WOLFCRYPTO_ENABLED
-/* wolfCrypt PQC operations require a larger Crypto partition stack. */
-#ifndef CRYPTO_STACK_SIZE
-#define CRYPTO_STACK_SIZE          0x30000
-#elif CRYPTO_STACK_SIZE < 0x30000
-#warning "CRYPTO_STACK_SIZE too small, increased to 0x30000"
-#undef CRYPTO_STACK_SIZE
-#define CRYPTO_STACK_SIZE          0x30000
-#endif /* IFX_WOLFCRYPTO_ENABLED */
-
-/* ML-DSA-87 key expansion and signing require a 128 KiB Crypto allocator
- * arena; smaller values resulted in PSA_ERROR_INSUFFICIENT_MEMORY. */
-#ifndef CRYPTO_ENGINE_BUF_SIZE
-#define CRYPTO_ENGINE_BUF_SIZE          0x20000
-#elif CRYPTO_ENGINE_BUF_SIZE < 0x20000
-#warning "CRYPTO_ENGINE_BUF_SIZE too small, increased to 0x20000"
-#undef CRYPTO_ENGINE_BUF_SIZE
-#define CRYPTO_ENGINE_BUF_SIZE          0x20000
-#endif /* CRYPTO_ENGINE_BUF_SIZE < 0x20000 */
-#endif /* IFX_WOLFCRYPTO_ENABLED */
-
 /* The stack size of the Crypto Secure Partition */
 #if CRYPTO_STACK_SIZE < 0x2000
 #undef CRYPTO_STACK_SIZE

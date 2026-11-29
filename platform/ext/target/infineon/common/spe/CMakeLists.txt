@@ -265,9 +265,9 @@ if (TFM_FIH_PROFILE STREQUAL "HIGH")
 
             # TRNG is used by PRNG and depends on acceleration type. Used
             # regardless of IFX_MBEDTLS_ACCELERATION_ENABLED value
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_mxcrypto.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},CRYPTOLITE>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_cryptolite.c>
-            $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXTRNG>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_mxtrng.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_mxcrypto.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},CRYPTOLITE>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_cryptolite.c>
+            $<$<STREQUAL:${IFX_TRNG_TYPE},MXTRNG>:${IFX_COMMON_SOURCE_DIR}/spe/fih/tfm_fih_trng_mxtrng.c>
     )
 
     target_link_libraries(tfm_fih

@@ -25,7 +25,6 @@
 #endif
 #include "protection_tz.h"
 #include "partition_info.h"
-#include "ifx_regions.h"
 #include "tfm_hal_isolation.h"
 #include "tfm_log.h"
 #include "tfm_peripherals_def.h"
@@ -800,7 +799,7 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_activate_boundary(const struct parti
                                                 uintptr_t boundary)
 {
     FIH_RET_TYPE(enum tfm_hal_status_t) result;
-    CONTROL_Type ctrl;
+    uint32_t ctrl;
 
     /*
     * Starts changing actual configuration so issue DMB to ensure every
@@ -906,20 +905,24 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_activate_boundary(const struct parti
 #endif
 
     /* Update privilege settings for thread mode of SPM or partition */
-    ctrl.w = __get_CONTROL();
+    ctrl = __get_CONTROL();
     if (boundary != IFX_SPM_BOUNDARY) {
         /* Platform specific partition boundary used to get PC, privilege, additional assets, etc */
         const ifx_partition_info_t *p_info = (const ifx_partition_info_t *)boundary;
         TFM_COVERITY_DEVIATE_BLOCK(MISRA_C_2023_Directive_4_6, "FIH uses basic types without size and signedness")
         TFM_COVERITY_DEVIATE_BLOCK(MISRA_C_2023_Rule_10_4, "Cannot change types due to Fault injection architecture")
         TFM_COVERITY_DEVIATE_LINE(MISRA_C_2023_Rule_10_1, "Cannot change equal logic due to Fault injection architecture and define FIH_EQ")
-        ctrl.b.nPRIV = (IFX_IS_PARTITION_PRIVILEGED(p_info)) ? 0U : 1U;
+        if (IFX_IS_PARTITION_PRIVILEGED(p_info)) {
+            ctrl &= ~CONTROL_nPRIV_Msk;
+        } else {
+            ctrl |= CONTROL_nPRIV_Msk;
+        }
         TFM_COVERITY_BLOCK_END(MISRA_C_2023_Rule_10_4 MISRA_C_2023_Directive_4_6)
     } else {
         /* SPM thread requires privileged access rights */
-        ctrl.b.nPRIV = 0;
+        ctrl &= ~CONTROL_nPRIV_Msk;
     }
-    __set_CONTROL(ctrl.w);
+    __set_CONTROL(ctrl);
 
     /* Add barriers to assure the PPC configuration is done before continue
      * the execution.
@@ -944,9 +947,7 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_activate_boundary(const struct parti
         expected_npriv = 0U;
     }
 
-    CONTROL_Type ctrl_check;
-    ctrl_check.w = __get_CONTROL();
-    if (ctrl_check.b.nPRIV != expected_npriv) {
+    if ((__get_CONTROL() & CONTROL_nPRIV_Msk) != (expected_npriv << CONTROL_nPRIV_Pos)) {
         FIH_RET(TFM_HAL_ERROR_GENERIC);
     }
 #endif /* TFM_FIH_PROFILE_ON */

@@ -43,6 +43,16 @@ set(IFX_PRINT_CORE_PREFIX                   OFF         CACHE BOOL      "Enable 
 
 set(IFX_MTB_SRF                             OFF         CACHE BOOL      "Enable MTB SRF functionality")
 
+if(ATTEST_ASYM_KEY_TYPE STREQUAL "MLDSA")
+    # ML-DSA is implemented by WolfCrypt
+    set(IFX_WOLFCRYPTO_ENABLED              ON          CACHE BOOL      "Enable wolfcrypto transparent driver acceleration")
+endif()
+
+# IMPROVEMENT: (TFM-4894, TFM-4895, TFM-4896, TFM-4897, TFM-4898) Test-only
+# placeholder seed. Remove once all platforms read the device-provisioned
+# ML-DSA attestation seed.
+set(IFX_ATTEST_MLDSA_MOCK_SEED              OFF         CACHE BOOL      "Use a fixed test-only ML-DSA attestation seed instead of the provisioned one")
+
 if (NOT TFM_EXTRA_GENERATED_FILE_LIST_PATH)
     set(TFM_EXTRA_GENERATED_FILE_LIST_PATH  ""          CACHE PATH      "List of Paths to extra generated file list. Appended to standard TFM generated file list.")
 endif()
@@ -122,12 +132,14 @@ set(CMSIS_PATCH_DIR                         "${CMAKE_CURRENT_LIST_DIR}/libs/cmsi
 set(CMSIS_SOURCE_SUBDIR                     "" CACHE STRING "Path to CMSIS components relative to CMSIS_PATH")
 
 set(TF_PSA_CRYPTO_PATH                      "DOWNLOAD"  CACHE PATH      "Path to TF-PSA-Crypto (or DOWNLOAD to fetch automatically")
-set(TF_PSA_CRYPTO_VERSION                   "release-v1.2.100" CACHE STRING "The version of TF-PSA-Crypto to use")
+set(TF_PSA_CRYPTO_VERSION                   "release-v1.2.200" CACHE STRING "The version of TF-PSA-Crypto to use")
 set(TF_PSA_CRYPTO_GIT_REMOTE                "https://github.com/Infineon/ifx-tf-psa-crypto" CACHE STRING "The URL to retrieve TF-PSA-Crypto from.")
 set(TF_PSA_CRYPTO_FORCE_PATCH               ON          CACHE BOOL      "Always apply TF-PSA-Crypto patches")
 set(TF_PSA_CRYPTO_PATCH_DIR                 "${CMAKE_CURRENT_LIST_DIR}/libs/tf-psa-crypto/patch" CACHE PATH "Path to Infineon TF-PSA-Crypto patches")
 
 set(IFX_MBEDTLS_ACCELERATION_ENABLED        OFF        CACHE BOOL      "Enable crypto accelerator")
+# TRNG used for FIH delay generation and NV seed. By default it is provided by the accelerator.
+set(IFX_TRNG_TYPE                           "${IFX_MBEDTLS_ACCELERATOR_TYPE}" CACHE STRING "Specifies type of TRNG for a project")
 set(IFX_WOLFCRYPTO_ENABLED                  OFF        CACHE BOOL      "Enable wolfcrypto transparent driver acceleration")
 if(IFX_WOLFCRYPTO_ENABLED)
     set(IFX_WOLFCRYPTO_MLDSA_44_ENABLED     ON         CACHE BOOL      "Enable wolfCrypt ML-DSA-44")

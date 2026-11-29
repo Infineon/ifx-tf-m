@@ -252,6 +252,16 @@ attest_token_encode_start(struct attest_token_encode_ctx *me,
                                  attest_key,
                                  attest_key_id);
 
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    /* ML-DSA signs the full message, so provide the auxiliary buffer used
+     * to serialize the Sig_structure. ECDSA needs no auxiliary buffer.
+     */
+    t_cose_sign1_sign_set_auxiliary_buffer(
+                    &(me->signer_ctx),
+                    (struct q_useful_buf){me->auxiliary_buffer,
+                                          sizeof(me->auxiliary_buffer)});
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
+
     /* Spin up the CBOR encoder */
     QCBOREncode_Init(&(me->cbor_enc_ctx), *out_buf);
 

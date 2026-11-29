@@ -8,7 +8,7 @@
 #-------------------------------------------------------------------------------
 
 # SE IPC Service to handle se-rt-services-utils requests
-add_subdirectory(${IFX_SE_IPC_SERVICE_PATH} se_ipc_service)
+add_subdirectory(${IFX_SE_IPC_SERVICE_PATH} "${CMAKE_BINARY_DIR}/ifx_se_ipc")
 
 target_compile_definitions(tfm_config
     INTERFACE
@@ -242,6 +242,11 @@ if (TFM_PARTITION_CRYPTO)
             $<$<AND:$<BOOL:${IFX_WOLFCRYPTO_ENABLED}>,$<NOT:$<BOOL:${IFX_WOLFCRYPTO_MLKEM_1024_ENABLED}>>>:WOLFSSL_MLKEM_NO_DECAPSULATE>
             $<$<BOOL:${CRYPTO_HW_ACCELERATOR_CONFIG}>:CRYPTO_HW_ACCELERATOR_CONFIG="${CRYPTO_HW_ACCELERATOR_CONFIG}">
             $<$<BOOL:${IFX_MBEDTLS_CONFIG_PATH}>:IFX_MBEDTLS_CONFIG_PATH="${IFX_MBEDTLS_CONFIG_PATH}">
+            $<$<BOOL:${IFX_CRYPTOLITE_USER_CONFIG_FILE}>:CY_CRYPTOLITE_USER_CONFIG_FILE="${IFX_CRYPTOLITE_USER_CONFIG_FILE}">
+            $<$<BOOL:${IFX_PSA_CRYPTOLITE_USER_CONFIG_FILE}>:IFX_PSA_CRYPTOLITE_USER_CONFIG_FILE="${IFX_PSA_CRYPTOLITE_USER_CONFIG_FILE}">
+            $<$<BOOL:${IFX_PSA_CRYPTOSUITE_USER_CONFIG_FILE}>:IFX_PSA_CRYPTOSUITE_USER_CONFIG_FILE="${IFX_PSA_CRYPTOSUITE_USER_CONFIG_FILE}">
+            $<$<BOOL:${IFX_PSA_MXCRYPTO_USER_CONFIG_FILE}>:IFX_PSA_MXCRYPTO_USER_CONFIG_FILE="${IFX_PSA_MXCRYPTO_USER_CONFIG_FILE}">
+            $<$<BOOL:${IFX_CRYPTOSUITE_ENABLED}>:IFX_CRYPTOSUITE_ENABLED>
     )
 
     target_compile_definitions(psa_crypto_config
@@ -257,9 +262,9 @@ if (TFM_PARTITION_CRYPTO)
 
                 # NV seed driver depending on acceleration type. Used regardless
                 # of IFX_MBEDTLS_ACCELERATION_ENABLED value.
-                $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXCRYPTO>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_mxcrypto.c>
-                $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},CRYPTOLITE>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_cryptolite.c>
-                $<$<STREQUAL:${IFX_MBEDTLS_ACCELERATOR_TYPE},MXTRNG>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_mxtrng.c>
+                $<$<STREQUAL:${IFX_TRNG_TYPE},MXCRYPTO>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_mxcrypto.c>
+                $<$<STREQUAL:${IFX_TRNG_TYPE},CRYPTOLITE>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_cryptolite.c>
+                $<$<STREQUAL:${IFX_TRNG_TYPE},MXTRNG>:${IFX_COMMON_SOURCE_DIR}/spe/services/crypto/crypto_nv_seed_mxtrng.c>
         )
     endif()
 endif()
@@ -287,6 +292,23 @@ if (TFM_PARTITION_INITIAL_ATTESTATION)
     target_link_libraries(tfm_psa_rot_partition_attestation
         PRIVATE
             $<$<BOOL:${IFX_SE_RT_SERVICES_UTILS_ENABLED}>:ifx_se_rt_services_utils_s>
+    )
+
+    # Populate tfm_config with ML-DSA key definitions
+    if (NOT SYMMETRIC_INITIAL_ATTESTATION AND ATTEST_ASYM_KEY_TYPE STREQUAL "MLDSA")
+        target_compile_definitions(tfm_config
+            INTERFACE
+                ATTEST_ASYM_KEY_TYPE_MLDSA
+                ATTEST_MLDSA_KEY_SIZE=${ATTEST_MLDSA_KEY_SIZE}
+                $<$<BOOL:${IFX_ATTEST_MLDSA_MOCK_SEED}>:IFX_ATTEST_MLDSA_MOCK_SEED>
+        )
+    endif()
+
+    # Populate tfm_config (SPE and NSPE) with the attestation type, so that
+    # platform built-in key headers can tell whether the IAK public key exists
+    target_compile_definitions(tfm_config
+        INTERFACE
+            $<$<BOOL:${SYMMETRIC_INITIAL_ATTESTATION}>:SYMMETRIC_INITIAL_ATTESTATION>
     )
 endif()
 

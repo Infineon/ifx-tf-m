@@ -16,6 +16,16 @@
 #include "t_cose/t_cose_key.h"
 #include "tfm_crypto_defs.h"
 
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+/* ML-DSA public key encoded as a COSE_Key AKP map. */
+#define MAX_ENCODED_COSE_KEY_SIZE \
+    1 + /* 1 byte to encode map */ \
+    2 + /* 2 bytes to encode key type */ \
+    3 + /* 3 bytes to encode algorithm */ \
+    1 + /* 1 byte to encode public key label */ \
+    3 + /* 3 bytes to encode the public key bstr header */ \
+    PSA_ML_DSA_PUBLIC_KEY_SIZE(ATTEST_MLDSA_KEY_SIZE) /* raw public key */
+#elif defined(ATTEST_ASYM_KEY_TYPE_ECDSA)
 /**
  * The size of X and Y coordinate in 2 parameter style EC public
  * key. Format is as defined in [COSE (RFC 8152)]
@@ -32,6 +42,7 @@
     2 + /* 2 bytes to encode curve */ \
     2 * /* the X and Y coordinates + encoding */ \
         (ECC_COORD_SIZE + 1 + 2)
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
 
 /* The instance id is:
  *     0x01 || sha256(COSE_Key(public_attest_key))
@@ -51,7 +62,14 @@ static struct q_useful_buf attest_key_hash = { .ptr = instance_id_buf + 1,
  */
 static enum psa_attest_err_t compute_attest_key_hash(void)
 {
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    /* The ML-DSA COSE_Key is multi-KB; keep it in .bss, not on the stack. */
+    static uint8_t public_key_bytes[MAX_ENCODED_COSE_KEY_SIZE];
+    struct q_useful_buf public_key_buf = { public_key_bytes,
+                                           sizeof(public_key_bytes) };
+#elif defined(ATTEST_ASYM_KEY_TYPE_ECDSA)
     Q_USEFUL_BUF_MAKE_STACK_UB(public_key_buf, MAX_ENCODED_COSE_KEY_SIZE);
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
     struct t_cose_key attest_key;
     struct q_useful_buf_c cose_key;
     psa_status_t psa_res;

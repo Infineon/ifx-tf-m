@@ -1,0 +1,1261 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 7a4212a..23ad141 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -72,10 +72,12 @@ set(T_COSE_SRC_COMMON
+     src/t_cose_signature_sign_main.c
+     src/t_cose_signature_sign_restart.c
+     src/t_cose_signature_sign_eddsa.c
++    src/t_cose_signature_sign_mldsa.c
+     src/t_cose_sign_verify.c
+     src/t_cose_mac_validate.c
+     src/t_cose_signature_verify_main.c
+     src/t_cose_signature_verify_eddsa.c
++    src/t_cose_signature_verify_mldsa.c
+     src/t_cose_encrypt_enc.c
+     src/t_cose_encrypt_dec.c
+     src/t_cose_recipient_dec_keywrap.c
+diff --git a/crypto_adapters/t_cose_psa_crypto.c b/crypto_adapters/t_cose_psa_crypto.c
+index 4a8bb3b..1e57e73 100644
+--- a/crypto_adapters/t_cose_psa_crypto.c
++++ b/crypto_adapters/t_cose_psa_crypto.c
+@@ -369,6 +369,11 @@ static psa_algorithm_t cose_alg_id_to_psa_alg_id(int32_t cose_alg_id)
+ #endif
+ #ifndef T_COSE_DISABLE_PS512
+         case T_COSE_ALGORITHM_PS512 : return PSA_ALG_RSA_PSS(PSA_ALG_SHA_512);
++#endif
++#ifndef T_COSE_DISABLE_ML_DSA
++        case T_COSE_ALGORITHM_ML_DSA_44 :
++        case T_COSE_ALGORITHM_ML_DSA_65 :
++        case T_COSE_ALGORITHM_ML_DSA_87 : return PSA_ALG_ML_DSA;
+ #endif
+         default: return 0;
+     }
+@@ -594,6 +599,27 @@ enum t_cose_err_t t_cose_crypto_sig_size(int32_t           cose_algorithm_id,
+     size_t                key_len_bits;
+     psa_status_t          status;
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++    /* ML-DSA must be handled before the ECDSA/RSA-PSS guard below, which
++     * would otherwise reject its PSA algorithm id. */
++    if(t_cose_alg_is_mldsa(cose_algorithm_id)) {
++        signing_key_psa = (psa_key_id_t)signing_key.key.handle;
++        key_attributes  = psa_key_attributes_init();
++        status = psa_get_key_attributes(signing_key_psa, &key_attributes);
++        return_value = psa_status_to_t_cose_error_signing(status);
++        if(return_value) {
++            goto Done;
++        }
++        key_type     = psa_get_key_type(&key_attributes);
++        key_len_bits = psa_get_key_bits(&key_attributes);
++        *sig_size = (size_t)PSA_SIGN_OUTPUT_SIZE(key_type,
++                                                 (int)key_len_bits,
++                                                 PSA_ALG_ML_DSA);
++        return_value = T_COSE_SUCCESS;
++        goto Done;
++    }
++#endif /* !T_COSE_DISABLE_ML_DSA */
++
+     psa_alg_id = cose_alg_id_to_psa_alg_id(cose_algorithm_id);
+     if(!PSA_ALG_IS_ECDSA(psa_alg_id) && !PSA_ALG_IS_RSA_PSS(psa_alg_id)) {
+         return_value = T_COSE_ERR_UNSUPPORTED_SIGNING_ALG;
+@@ -972,6 +998,73 @@ t_cose_crypto_verify_eddsa(struct t_cose_key     verification_key,
+ }
+ 
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++enum t_cose_err_t
++t_cose_crypto_sign_mldsa(int32_t                cose_algorithm_id,
++                         struct t_cose_key      signing_key,
++                         void                  *crypto_context,
++                         struct q_useful_buf_c  tbs,
++                         struct q_useful_buf    signature_buffer,
++                         struct q_useful_buf_c *signature)
++{
++    enum t_cose_err_t return_value;
++    psa_status_t      psa_result;
++    size_t            signature_len;
++    psa_key_id_t      key = (psa_key_id_t)signing_key.key.handle;
++
++    (void)crypto_context;
++
++    return_value = t_cose_crypto_sig_size(cose_algorithm_id, signing_key,
++                                          &signature_len);
++    if(return_value != T_COSE_SUCCESS) {
++        goto Done;
++    }
++    if(signature_len > signature_buffer.len) {
++        return_value = T_COSE_ERR_SIG_BUFFER_SIZE;
++        goto Done;
++    }
++
++    /* ML-DSA is a full-message scheme: sign the whole TBS, not a hash. */
++    psa_result = psa_sign_message(key, PSA_ALG_ML_DSA,
++                                  tbs.ptr, tbs.len,
++                                  signature_buffer.ptr, signature_buffer.len,
++                                  &signature_len);
++
++    return_value = psa_status_to_t_cose_error_signing(psa_result);
++    if(return_value != T_COSE_SUCCESS) {
++        goto Done;
++    }
++
++    signature->ptr = signature_buffer.ptr;
++    signature->len = signature_len;
++
++Done:
++    return return_value;
++}
++
++
++enum t_cose_err_t
++t_cose_crypto_verify_mldsa(int32_t               cose_algorithm_id,
++                           struct t_cose_key     verification_key,
++                           void                 *crypto_context,
++                           struct q_useful_buf_c tbs,
++                           struct q_useful_buf_c signature)
++{
++    psa_status_t psa_result;
++    psa_key_id_t key = (psa_key_id_t)verification_key.key.handle;
++
++    (void)crypto_context;
++    (void)cose_algorithm_id;
++
++    /* ML-DSA is a full-message scheme: verify over the whole TBS. */
++    psa_result = psa_verify_message(key, PSA_ALG_ML_DSA,
++                                    tbs.ptr, tbs.len,
++                                    signature.ptr, signature.len);
++    return psa_status_to_t_cose_error_signing(psa_result);
++}
++#endif /* !T_COSE_DISABLE_ML_DSA */
++
++
+ /*
+  * See documentation in t_cose_crypto.h
+  */
+@@ -2044,6 +2137,62 @@ t_cose_crypto_export_ec2_key(struct t_cose_key      key_handle,
+ }
+ 
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++bool
++t_cose_crypto_key_is_mldsa(struct t_cose_key key_handle,
++                           int32_t          *cose_algorithm_id)
++{
++    psa_key_attributes_t attributes = psa_key_attributes_init();
++    psa_key_type_t       key_type;
++
++    if(psa_get_key_attributes((psa_key_id_t)key_handle.key.handle,
++                              &attributes) != PSA_SUCCESS) {
++        return false;
++    }
++    key_type = psa_get_key_type(&attributes);
++    if(!PSA_KEY_TYPE_IS_ML_DSA(key_type)) {
++        return false;
++    }
++
++    /* The ML-DSA parameter set is carried directly in the key bits. */
++    switch(psa_get_key_bits(&attributes)) {
++    case 44: *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_44; break;
++    case 65: *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_65; break;
++    case 87: *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_87; break;
++    default: return false;
++    }
++    return true;
++}
++
++
++enum t_cose_err_t
++t_cose_crypto_export_mldsa_pubkey(struct t_cose_key      key_handle,
++                                  struct q_useful_buf    pubkey_buf,
++                                  struct q_useful_buf_c *pubkey)
++{
++    enum t_cose_err_t return_value;
++    psa_status_t      psa_status;
++    size_t            export_len;
++
++    psa_status = psa_export_public_key((psa_key_id_t)key_handle.key.handle,
++                                       pubkey_buf.ptr,
++                                       pubkey_buf.len,
++                                       &export_len);
++    if(psa_status != PSA_SUCCESS) {
++        return_value = T_COSE_ERR_FAIL;
++        goto Done;
++    }
++
++    pubkey->ptr = pubkey_buf.ptr;
++    pubkey->len = export_len;
++    return_value = T_COSE_SUCCESS;
++
++Done:
++    return return_value;
++}
++#endif /* !T_COSE_DISABLE_ML_DSA */
++
++
+ void
+ t_cose_crypto_free_ec_key(struct t_cose_key key_handle)
+ {
+diff --git a/inc/t_cose/t_cose_sign1_sign.h b/inc/t_cose/t_cose_sign1_sign.h
+index 473f33a..ecb9d6f 100644
+--- a/inc/t_cose/t_cose_sign1_sign.h
++++ b/inc/t_cose/t_cose_sign1_sign.h
+@@ -20,6 +20,9 @@
+ #include "t_cose/t_cose_sign_sign.h"
+ #include "t_cose/t_cose_signature_sign_main.h"
+ #include "t_cose/t_cose_signature_sign_eddsa.h"
++#ifndef T_COSE_DISABLE_ML_DSA
++#include "t_cose/t_cose_signature_sign_mldsa.h"
++#endif
+ #include "t_cose/t_cose_parameters.h"
+ 
+ 
+@@ -80,6 +83,9 @@ struct t_cose_sign1_sign_ctx {
+     union {
+         struct t_cose_signature_sign_main general;
+         struct t_cose_signature_sign_eddsa eddsa;
++#ifndef T_COSE_DISABLE_ML_DSA
++        struct t_cose_signature_sign_mldsa mldsa;
++#endif
+     } signer;
+ 
+     /* For compatibility implementation with t_cose_sign_sign.
+diff --git a/inc/t_cose/t_cose_sign1_verify.h b/inc/t_cose/t_cose_sign1_verify.h
+index 375fea7..7a149be 100644
+--- a/inc/t_cose/t_cose_sign1_verify.h
++++ b/inc/t_cose/t_cose_sign1_verify.h
+@@ -22,7 +22,9 @@
+ #include "t_cose/t_cose_sign_verify.h"
+ #include "t_cose/t_cose_signature_verify_main.h"
+ #include "t_cose/t_cose_signature_verify_eddsa.h"
+-
++#ifndef T_COSE_DISABLE_ML_DSA
++#include "t_cose/t_cose_signature_verify_mldsa.h"
++#endif
+ 
+ 
+ #ifdef __cplusplus
+@@ -78,6 +80,9 @@ struct t_cose_sign1_verify_ctx {
+ 
+     struct t_cose_signature_verify_main main_verifier;
+     struct t_cose_signature_verify_eddsa eddsa_verifier;
++#ifndef T_COSE_DISABLE_ML_DSA
++    struct t_cose_signature_verify_mldsa mldsa_verifier;
++#endif
+ 
+     uint32_t                             option_flags;
+ };
+@@ -404,6 +409,10 @@ static inline void
+ t_cose_sign1_verify_set_auxiliary_buffer(struct t_cose_sign1_verify_ctx *me,
+                                          struct q_useful_buf        aux_buffer)
+ {
++#ifndef T_COSE_DISABLE_ML_DSA
++    t_cose_signature_verify_mldsa_set_auxiliary_buffer(&(me->mldsa_verifier),
++                                                       aux_buffer);
++#endif
+     t_cose_signature_verify_eddsa_set_auxiliary_buffer(&(me->eddsa_verifier),
+                                                        aux_buffer);
+ }
+@@ -412,7 +421,14 @@ t_cose_sign1_verify_set_auxiliary_buffer(struct t_cose_sign1_verify_ctx *me,
+ static inline size_t
+ t_cose_sign1_verify_auxiliary_buffer_size(struct t_cose_sign1_verify_ctx *me)
+ {
++#ifndef T_COSE_DISABLE_ML_DSA
++    size_t mldsa_size = t_cose_signature_verify_mldsa_auxiliary_buffer_size(&(me->mldsa_verifier));
++    size_t eddsa_size = t_cose_signature_verify_eddsa_auxiliary_buffer_size(&(me->eddsa_verifier));
++
++    return (mldsa_size > eddsa_size) ? mldsa_size : eddsa_size;
++#else
+     return t_cose_signature_verify_eddsa_auxiliary_buffer_size(&(me->eddsa_verifier));
++#endif
+ }
+ 
+ 
+diff --git a/inc/t_cose/t_cose_signature_sign_mldsa.h b/inc/t_cose/t_cose_signature_sign_mldsa.h
+new file mode 100644
+index 0000000..0cb7638
+--- /dev/null
++++ b/inc/t_cose/t_cose_signature_sign_mldsa.h
+@@ -0,0 +1,171 @@
++/*
++ * t_cose_signature_sign_mldsa.h
++ *
++ * Copyright (c) 2026, Infineon Technologies AG. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *
++ * See BSD-3-Clause license in README.md
++ */
++
++
++#ifndef t_cose_signature_sign_mldsa_h
++#define t_cose_signature_sign_mldsa_h
++
++#include "t_cose/t_cose_signature_sign.h"
++#include "t_cose/t_cose_common.h"
++#include "t_cose/t_cose_parameters.h"
++#include "t_cose/t_cose_key.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++
++/* ML-DSA is a full-message signature scheme (FIPS 204). Like EdDSA, the
++ * Sig_Structure must be serialized into an auxiliary buffer and signed in
++ * one shot rather than hashed incrementally. This signer is modeled on
++ * t_cose_signature_sign_eddsa, but carries the concrete COSE algorithm id
++ * (ML-DSA-44/65/87) instead of a fixed one.
++ */
++struct t_cose_signature_sign_mldsa {
++    /* Private data structure */
++
++    /* t_cose_signature_sign must be the first item for the polymorphism
++     * to work. This structure will sometimes be used as a
++     * t_cose_signature_sign.
++     */
++    struct t_cose_signature_sign s;
++
++    /* The rest is specific to ML-DSA signing. */
++    int32_t                      cose_algorithm_id;
++    struct q_useful_buf_c        kid;
++    struct t_cose_key            signing_key;
++    struct t_cose_parameter      local_params[2];
++    struct t_cose_parameter     *added_signer_params;
++
++    /**
++     * An auxiliary buffer provided by the caller, used to serialize
++     * the Sig_Structure. This is needed because ML-DSA signs the full
++     * message rather than hashing it incrementally.
++     */
++    struct q_useful_buf  auxiliary_buffer;
++
++    /* The size of the serialized Sig_Structure used in the last
++     * signing operation. This can be used by the user to determine
++     * a suitable auxiliary buffer size.
++     */
++    size_t               auxiliary_buffer_size;
++};
++
++
++/*
++ * Initialize the signer for the given ML-DSA COSE algorithm id
++ * (T_COSE_ALGORITHM_ML_DSA_44 / _65 / _87).
++ */
++void
++t_cose_signature_sign_mldsa_init(struct t_cose_signature_sign_mldsa *context,
++                                 int32_t                             cose_algorithm_id);
++
++
++/*
++ * Set the signing key and kid. The kid may be NULL_Q_USEFUL_BUF_C.
++ */
++static void
++t_cose_signature_sign_mldsa_set_signing_key(struct t_cose_signature_sign_mldsa *context,
++                                            struct t_cose_key       signing_key,
++                                            struct q_useful_buf_c   kid);
++
++
++/* The algorithm ID header parameter is generated automatically and must
++ * not be added in this list. See t_cose_signature_sign_eddsa.h.
++ */
++static void
++t_cose_signature_sign_mldsa_set_header_parameter(struct t_cose_signature_sign_mldsa *context,
++                                                 struct t_cose_parameter   *header_parameters);
++
++
++/**
++ * \brief Configure an auxiliary buffer used to serialize the Sig_Structure.
++ *
++ * \param[in] context           The t_cose signing context.
++ * \param[in] auxiliary_buffer  The buffer used to serialize the Sig_Structure.
++ *
++ * ML-DSA requires two passes over its input. The library serializes the
++ * to-be-signed structure into this auxiliary buffer. To compute the exact
++ * size needed, pass a buffer with a NULL pointer and a large size; no
++ * signing takes place but the required size is recorded.
++ */
++static void
++t_cose_signature_sign_mldsa_set_auxiliary_buffer(struct t_cose_signature_sign_mldsa *context,
++                                        struct q_useful_buf auxiliary_buffer);
++
++/**
++ * \brief Get the required auxiliary buffer size for the most recent
++ * signing operation.
++ */
++static size_t
++t_cose_signature_sign_mldsa_auxiliary_buffer_size(struct t_cose_signature_sign_mldsa *context);
++
++
++/* Get the general t_cose_signature_sign interface from the concrete
++ * ML-DSA signer instance. Compiles to a no-op cast.
++ */
++static struct t_cose_signature_sign *
++t_cose_signature_sign_from_mldsa(struct t_cose_signature_sign_mldsa *me);
++
++
++
++/* =========================================================================
++ BEGINNING OF PRIVATE INLINE IMPLEMENTATION
++ ========================================================================= */
++
++static inline void
++t_cose_signature_sign_mldsa_set_signing_key(struct t_cose_signature_sign_mldsa *me,
++                                            struct t_cose_key       signing_key,
++                                            struct q_useful_buf_c   kid)
++{
++    me->signing_key = signing_key;
++    me->kid         = kid;
++    me->auxiliary_buffer.len = SIZE_MAX;
++}
++
++
++static inline struct t_cose_signature_sign *
++t_cose_signature_sign_from_mldsa(struct t_cose_signature_sign_mldsa *me)
++{
++    /* Because s is the first item in the struct, this compiles to
++     * nothing. It is here to keep the type checking safe.
++     */
++    return &(me->s);
++}
++
++
++static inline void
++t_cose_signature_sign_mldsa_set_header_parameter(struct t_cose_signature_sign_mldsa *me,
++                                                 struct t_cose_parameter *header_parameters)
++{
++    me->added_signer_params = header_parameters;
++}
++
++
++static inline void
++t_cose_signature_sign_mldsa_set_auxiliary_buffer(struct t_cose_signature_sign_mldsa *me,
++                                          struct q_useful_buf auxiliary_buffer)
++{
++    me->auxiliary_buffer = auxiliary_buffer;
++}
++
++
++static inline size_t
++t_cose_signature_sign_mldsa_auxiliary_buffer_size(struct t_cose_signature_sign_mldsa *me)
++{
++    return me->auxiliary_buffer_size;
++}
++
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* t_cose_signature_sign_mldsa_h */
+diff --git a/inc/t_cose/t_cose_signature_verify_mldsa.h b/inc/t_cose/t_cose_signature_verify_mldsa.h
+new file mode 100644
+index 0000000..9e79159
+--- /dev/null
++++ b/inc/t_cose/t_cose_signature_verify_mldsa.h
+@@ -0,0 +1,149 @@
++/*
++ * t_cose_signature_verify_mldsa.h
++ *
++ * Copyright (c) 2026, Infineon Technologies AG. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *
++ * See BSD-3-Clause license in README.md
++ */
++
++
++#ifndef t_cose_signature_verify_mldsa_h
++#define t_cose_signature_verify_mldsa_h
++
++#include "t_cose/t_cose_signature_verify.h"
++#include "t_cose_parameters.h"
++#include "t_cose/t_cose_key.h"
++
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++
++/**
++ * Verification context for ML-DSA (FIPS 204). Like EdDSA, ML-DSA verifies
++ * the full serialized Sig_Structure, so an auxiliary buffer is required.
++ * The concrete parameter set (44/65/87) is taken from the decoded COSE
++ * algorithm id, so no algorithm id is stored here.
++ */
++struct t_cose_signature_verify_mldsa {
++    /* Private data structure */
++
++    /* t_cose_signature_verify must be the first item for the
++     * polymorphism to work.
++     */
++    struct t_cose_signature_verify  s;
++    struct t_cose_key               verification_key;
++    uint32_t                        option_flags;
++
++    struct q_useful_buf_c           verification_kid;
++
++    /**
++     * An auxiliary buffer provided by the caller, used to serialize
++     * the Sig_Structure for full-message verification.
++     */
++    struct q_useful_buf  auxiliary_buffer;
++
++    /* The size of the serialized Sig_Structure used in the last
++     * verification. This can be used to determine a suitable auxiliary
++     * buffer size.
++     */
++    size_t               auxiliary_buffer_size;
++};
++
++
++void
++t_cose_signature_verify_mldsa_init(struct t_cose_signature_verify_mldsa *me,
++                                   uint32_t                option_flags);
++
++
++static void
++t_cose_signature_verify_mldsa_set_key(struct t_cose_signature_verify_mldsa *me,
++                                      struct t_cose_key verification_key,
++                                      struct q_useful_buf_c verification_kid);
++
++static void
++t_cose_signature_verify_mldsa_set_special_param_decoder(struct t_cose_signature_verify_mldsa *me,
++                                                t_cose_param_special_decode_cb               *decode_cb,
++                                                void                                         *decode_ctx);
++
++/**
++ * \brief Configure a buffer used to serialize the Sig_Structure.
++ *
++ * ML-DSA verifies the full message, so the library serializes a temporary
++ * to-be-signed structure into this auxiliary buffer. To compute the exact
++ * size needed, initialize with \ref T_COSE_OPT_DECODE_ONLY and query
++ * \ref t_cose_signature_verify_mldsa_auxiliary_buffer_size afterwards.
++ */
++static void
++t_cose_signature_verify_mldsa_set_auxiliary_buffer(struct t_cose_signature_verify_mldsa *context,
++                                                   struct q_useful_buf             auxiliary_buffer);
++
++/**
++ * \brief Get the required auxiliary buffer size for the most recent
++ * verification operation.
++ */
++static size_t
++t_cose_signature_verify_mldsa_auxiliary_buffer_size(struct t_cose_signature_verify_mldsa *context);
++
++
++static struct t_cose_signature_verify *
++t_cose_signature_verify_from_mldsa(struct t_cose_signature_verify_mldsa *context);
++
++
++
++
++/* ------------------------------------------------------------------------
++ * Private and inline implementations of public functions defined above.
++ */
++
++static inline void
++t_cose_signature_verify_mldsa_set_key(struct t_cose_signature_verify_mldsa *me,
++                                      struct t_cose_key verification_key,
++                                      struct q_useful_buf_c verification_kid)
++{
++    me->verification_key = verification_key;
++    me->verification_kid = verification_kid;
++}
++
++static inline void
++t_cose_signature_verify_mldsa_set_special_param_decoder(struct t_cose_signature_verify_mldsa *me,
++                                                        t_cose_param_special_decode_cb       *decode_cb,
++                                                        void      *decode_ctx)
++{
++    struct t_cose_signature_verify *me_x = t_cose_signature_verify_from_mldsa(me);
++    me_x->special_param_decode_cb  = decode_cb;
++    me_x->special_param_decode_ctx = decode_ctx;
++}
++
++static inline void
++t_cose_signature_verify_mldsa_set_auxiliary_buffer(struct t_cose_signature_verify_mldsa *me,
++                                        struct q_useful_buf auxiliary_buffer)
++{
++    me->auxiliary_buffer = auxiliary_buffer;
++}
++
++static inline size_t
++t_cose_signature_verify_mldsa_auxiliary_buffer_size(struct t_cose_signature_verify_mldsa *me)
++{
++    return me->auxiliary_buffer_size;
++}
++
++
++static inline struct t_cose_signature_verify *
++t_cose_signature_verify_from_mldsa(struct t_cose_signature_verify_mldsa *me)
++{
++    /* Because s is the first item in the struct, this compiles to nothing.
++     * It is here to keep the type checking safe.
++     */
++    return &(me->s);
++}
++
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* t_cose_signature_verify_mldsa_h */
+diff --git a/inc/t_cose/t_cose_standard_constants.h b/inc/t_cose/t_cose_standard_constants.h
+index 2052955..edb1839 100644
+--- a/inc/t_cose/t_cose_standard_constants.h
++++ b/inc/t_cose/t_cose_standard_constants.h
+@@ -274,6 +274,19 @@
+  */
+ #define T_COSE_ALGORITHM_PS512 -39
+ 
++/**
++ * \def T_COSE_ALGORITHM_ML_DSA_44 / _65 / _87
++ *
++ * \brief COSE algorithm identifiers for ML-DSA (FIPS 204).
++ *
++ * Value for \ref T_COSE_HEADER_PARAM_ALG to indicate pure ML-DSA at the
++ * 44 / 65 / 87 parameter sets. ML-DSA signs the full Sig_structure (no
++ * external pre-hash). Values per draft-ietf-cose-dilithium.
++ */
++#define T_COSE_ALGORITHM_ML_DSA_44 -48
++#define T_COSE_ALGORITHM_ML_DSA_65 -49
++#define T_COSE_ALGORITHM_ML_DSA_87 -50
++
+ /**
+  * \def T_COSE_ALGORITHM_SHA_256
+  *
+@@ -545,6 +558,16 @@
+  */
+ #define T_COSE_KEY_COMMON_KID  2
+ 
++/**
++ * \def T_COSE_KEY_COMMON_ALG
++ *
++ * \brief Label for data item containing the key's algorithm.
++ *
++ * In a \c COSE_Key, label that indicates the data item containing the
++ * algorithm this key is used with. Required for AKP (ML-DSA) keys.
++ */
++#define T_COSE_KEY_COMMON_ALG  3
++
+ 
+ 
+ 
+@@ -603,6 +626,27 @@
+  */
+ #define T_COSE_KEY_PARAM_PRIVATE_D  -4
+ 
++/**
++ * \def T_COSE_KEY_PARAM_AKP_PUB
++ *
++ * \brief Label for the public key of an AKP (Algorithm Key Pair) key.
++ *
++ * In a \c COSE_Key of type \ref T_COSE_KEY_TYPE_AKP (e.g. ML-DSA), this
++ * labels the byte string holding the raw public key. See
++ * draft-ietf-cose-dilithium.
++ */
++#define T_COSE_KEY_PARAM_AKP_PUB  -1
++
++/**
++ * \def T_COSE_KEY_PARAM_AKP_PRIV
++ *
++ * \brief Label for the private key of an AKP (Algorithm Key Pair) key.
++ *
++ * In a \c COSE_Key of type \ref T_COSE_KEY_TYPE_AKP, this labels the byte
++ * string holding the raw private key. Omitted for a public COSE_Key.
++ */
++#define T_COSE_KEY_PARAM_AKP_PRIV  -2
++
+ 
+ 
+ 
+@@ -644,6 +688,17 @@
+  */
+ #define T_COSE_KEY_TYPE_SYMMETRIC  4
+ 
++/**
++ * \def T_COSE_KEY_TYPE_AKP
++ *
++ * \brief Key is an Algorithm Key Pair (AKP).
++ *
++ * In a \c COSE_Key, value of the data item labeled \ref
++ * T_COSE_KEY_COMMON_KTY that indicates a generic algorithm key pair,
++ * used by ML-DSA (FIPS 204). See draft-ietf-cose-dilithium.
++ */
++#define T_COSE_KEY_TYPE_AKP        7
++
+ 
+ 
+ 
+diff --git a/src/t_cose_crypto.h b/src/t_cose_crypto.h
+index 7e7b02a..e447f38 100644
+--- a/src/t_cose_crypto.h
++++ b/src/t_cose_crypto.h
+@@ -173,6 +173,22 @@ extern "C" {
+ 
+ 
+ 
++/*
++ * \brief Judge whether a COSE algorithm id is one of the ML-DSA ids.
++ *
++ * ML-DSA is a full-message scheme (it signs the whole Sig_structure,
++ * not a pre-computed hash), so callers use it to route to the
++ * dedicated t_cose_crypto_sign_mldsa()/t_cose_crypto_verify_mldsa()
++ * instead of the generic hash-then-sign path.
++ */
++static inline bool t_cose_alg_is_mldsa(int32_t cose_algorithm_id)
++{
++    return cose_algorithm_id == T_COSE_ALGORITHM_ML_DSA_44 ||
++           cose_algorithm_id == T_COSE_ALGORITHM_ML_DSA_65 ||
++           cose_algorithm_id == T_COSE_ALGORITHM_ML_DSA_87;
++}
++
++
+ /*
+  * Says where a particular algorithm is supported or not.
+  * Most useful for test code that wants to know if a
+@@ -462,6 +478,67 @@ t_cose_crypto_verify_eddsa(struct t_cose_key     verification_key,
+                            struct q_useful_buf_c signature);
+ 
+ 
++/**
++ * \brief Perform public key signing for ML-DSA (FIPS 204).
++ *
++ * ML-DSA is a full-message ("pure") scheme: it signs the whole
++ * to-be-signed Sig_structure rather than a pre-computed hash, so like
++ * t_cose_crypto_sign_eddsa() it takes the serialized \c tbs bytes and
++ * must have the whole structure held in memory. It uses
++ * psa_sign_message() internally.
++ *
++ * \param[in] cose_algorithm_id  ML-DSA algorithm id (\ref
++ *                               T_COSE_ALGORITHM_ML_DSA_44 / _65 / _87).
++ * \param[in] signing_key        Indicates or contains key to sign with.
++ * \param[in] crypto_context     Crypto-adapter-specific context or NULL.
++ * \param[in] tbs                The bytes to sign.
++ * \param[in] signature_buffer   Buffer into which the signature is put.
++ * \param[out] signature         Pointer and length of the signature.
++ *
++ * \retval T_COSE_SUCCESS
++ *         Successfully created the signature.
++ * \retval T_COSE_ERR_SIG_BUFFER_SIZE
++ *         The \c signature_buffer is too small.
++ * \retval T_COSE_ERR_UNSUPPORTED_SIGNING_ALG
++ *         ML-DSA signatures are not supported.
++ */
++enum t_cose_err_t
++t_cose_crypto_sign_mldsa(int32_t                cose_algorithm_id,
++                         struct t_cose_key      signing_key,
++                         void                  *crypto_context,
++                         struct q_useful_buf_c  tbs,
++                         struct q_useful_buf    signature_buffer,
++                         struct q_useful_buf_c *signature);
++
++/**
++ * \brief Perform public key signature verification for ML-DSA (FIPS 204).
++ *
++ * The full-message counterpart to t_cose_crypto_sign_mldsa(): it
++ * verifies over the whole to-be-signed \c tbs bytes using
++ * psa_verify_message().
++ *
++ * \param[in] cose_algorithm_id  ML-DSA algorithm id (\ref
++ *                               T_COSE_ALGORITHM_ML_DSA_44 / _65 / _87).
++ * \param[in] verification_key   The verification key to use.
++ * \param[in] crypto_context     Crypto-adapter-specific context or NULL.
++ * \param[in] tbs                The data to be verified.
++ * \param[in] signature          The COSE-format signature.
++ *
++ * \retval T_COSE_SUCCESS
++ *         The signature is valid.
++ * \retval T_COSE_ERR_SIG_VERIFY
++ *         Signature verification failed.
++ * \retval T_COSE_ERR_UNSUPPORTED_SIGNING_ALG
++ *         ML-DSA signatures are not supported.
++ */
++enum t_cose_err_t
++t_cose_crypto_verify_mldsa(int32_t               cose_algorithm_id,
++                           struct t_cose_key     verification_key,
++                           void                  *crypto_context,
++                           struct q_useful_buf_c tbs,
++                           struct q_useful_buf_c signature);
++
++
+ #ifdef T_COSE_USE_PSA_CRYPTO
+ #include "psa/crypto.h"
+ 
+@@ -1361,6 +1438,29 @@ t_cose_crypto_export_ec2_key(struct t_cose_key      key_handle,
+                              struct q_useful_buf_c *y_coord,
+                              bool                  *y_bool);
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++/* Returns true if the key handle refers to an ML-DSA key, and sets
++ * \c cose_algorithm_id to the ML-DSA COSE algorithm id (-48/-49/-50)
++ * derived from the key's parameter set. */
++bool
++t_cose_crypto_key_is_mldsa(struct t_cose_key key_handle,
++                           int32_t          *cose_algorithm_id);
++
++/* Export an ML-DSA public key as a raw byte string (AKP COSE_Key).
++ *
++ * \param[in]  key_handle  The ML-DSA key handle.
++ * \param[in]  pubkey_buf  Buffer to export the raw public key into.
++ * \param[out] pubkey      The exported raw public key.
++ *
++ * Exports directly into \c pubkey_buf so the caller can pass a
++ * QCBOREncode_OpenBytes() span and avoid a second copy.
++ */
++enum t_cose_err_t
++t_cose_crypto_export_mldsa_pubkey(struct t_cose_key      key_handle,
++                                  struct q_useful_buf    pubkey_buf,
++                                  struct q_useful_buf_c *pubkey);
++#endif /* !T_COSE_DISABLE_ML_DSA */
++
+ /*
+  * Free an EC key handle.
+  *
+diff --git a/src/t_cose_key.c b/src/t_cose_key.c
+index a8692d9..33a2fb5 100644
+--- a/src/t_cose_key.c
++++ b/src/t_cose_key.c
+@@ -130,6 +130,35 @@ t_cose_key_encode(struct t_cose_key      key,
+     QCBOREncodeContext     cbor_encoder;
+     QCBORError             qcbor_result;
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++    int32_t mldsa_alg_id;
++    if(t_cose_crypto_key_is_mldsa(key, &mldsa_alg_id)) {
++        struct q_useful_buf    pub_place;
++        struct q_useful_buf_c  pub;
++
++        /* AKP COSE_Key in COSE Key Thumbprint (RFC 9679) deterministic
++         * order: kty(1), alg(3), pub(-1). */
++        QCBOREncode_Init(&cbor_encoder, key_buf);
++        QCBOREncode_OpenMap(&cbor_encoder);
++        QCBOREncode_AddInt64ToMapN(&cbor_encoder, T_COSE_KEY_COMMON_KTY, T_COSE_KEY_TYPE_AKP);
++        QCBOREncode_AddInt64ToMapN(&cbor_encoder, T_COSE_KEY_COMMON_ALG, mldsa_alg_id);
++        /* Export zero-copy into the opened byte string span. */
++        QCBOREncode_OpenBytesInMapN(&cbor_encoder, T_COSE_KEY_PARAM_AKP_PUB, &pub_place);
++        result = t_cose_crypto_export_mldsa_pubkey(key, pub_place, &pub);
++        if(result != T_COSE_SUCCESS) {
++            return result;
++        }
++        QCBOREncode_CloseBytes(&cbor_encoder, pub.len);
++        QCBOREncode_CloseMap(&cbor_encoder);
++
++        qcbor_result = QCBOREncode_Finish(&cbor_encoder, cbor_encoded);
++        if(qcbor_result != QCBOR_SUCCESS) {
++            return qcbor_encode_error_to_t_cose_error(&cbor_encoder);
++        }
++        return T_COSE_SUCCESS;
++    }
++#endif /* !T_COSE_DISABLE_ML_DSA */
++
+     result = t_cose_crypto_export_ec2_key(key,
+                                           &cose_curve,
+                                           x_coord_buf,
+diff --git a/src/t_cose_sign1_sign.c b/src/t_cose_sign1_sign.c
+index fdf8efd..cfa2c27 100644
+--- a/src/t_cose_sign1_sign.c
++++ b/src/t_cose_sign1_sign.c
+@@ -11,6 +11,9 @@
+ #include "qcbor/qcbor.h"
+ #include "t_cose/t_cose_sign1_sign.h"
+ #include "t_cose/t_cose_standard_constants.h"
++#ifndef T_COSE_DISABLE_ML_DSA
++#include "t_cose_crypto.h"
++#endif
+ 
+ 
+ /**
+@@ -37,10 +40,20 @@ t_cose_sign1_sign_init(struct t_cose_sign1_sign_ctx *me,
+     // TODO: Translate any more options flags?
+     t_cose_sign_sign_init(&(me->me2), option_flags | T_COSE_OPT_MESSAGE_TYPE_SIGN1);
+ 
++#ifndef T_COSE_DISABLE_ML_DSA
++    if(t_cose_alg_is_mldsa(me->cose_algorithm_id)) {
++        t_cose_signature_sign_mldsa_init(&(me->signer.mldsa),
++                                         me->cose_algorithm_id);
++        t_cose_sign_add_signer(&(me->me2),
++                     t_cose_signature_sign_from_mldsa(&(me->signer.mldsa)));
++    } else
++#endif
++    {
+         t_cose_signature_sign_main_init(&(me->signer.general),
+                                         me->cose_algorithm_id);
+         t_cose_sign_add_signer(&(me->me2),
+                       t_cose_signature_sign_from_main(&(me->signer.general)));
++    }
+ }
+ 
+ 
+@@ -51,9 +64,18 @@ t_cose_sign1_set_signing_key(struct t_cose_sign1_sign_ctx *me,
+ {
+     me->signing_key = signing_key; /* Used by make test message */
+     me->kid = kid; /* Used by make test message */
++#ifndef T_COSE_DISABLE_ML_DSA
++    if(t_cose_alg_is_mldsa(me->cose_algorithm_id)) {
++        t_cose_signature_sign_mldsa_set_signing_key(&(me->signer.mldsa),
++                                                    signing_key,
++                                                    kid);
++    } else
++#endif
++    {
+         t_cose_signature_sign_main_set_signing_key(&(me->signer.general),
+                                                     signing_key,
+                                                     kid);
++    }
+ }
+ 
+ 
+@@ -83,6 +105,13 @@ void
+ t_cose_sign1_sign_set_auxiliary_buffer(struct t_cose_sign1_sign_ctx *me,
+                                        struct q_useful_buf           aux_buffer)
+ {
++#ifndef T_COSE_DISABLE_ML_DSA
++    if(t_cose_alg_is_mldsa(me->cose_algorithm_id)) {
++        t_cose_signature_sign_mldsa_set_auxiliary_buffer(&(me->signer.mldsa),
++                                                         aux_buffer);
++        return;
++    }
++#endif
+     if(me->cose_algorithm_id == T_COSE_ALGORITHM_EDDSA) {
+         t_cose_signature_sign_eddsa_set_auxiliary_buffer(&(me->signer.eddsa),
+                                                          aux_buffer);
+@@ -93,6 +122,11 @@ t_cose_sign1_sign_set_auxiliary_buffer(struct t_cose_sign1_sign_ctx *me,
+ size_t
+ t_cose_sign1_sign_auxiliary_buffer_size(struct t_cose_sign1_sign_ctx *me)
+ {
++#ifndef T_COSE_DISABLE_ML_DSA
++    if(t_cose_alg_is_mldsa(me->cose_algorithm_id)) {
++        return me->signer.mldsa.auxiliary_buffer_size;
++    }
++#endif
+     if(me->cose_algorithm_id == T_COSE_ALGORITHM_EDDSA) {
+         return me->signer.eddsa.auxiliary_buffer_size;
+     } else {
+diff --git a/src/t_cose_sign1_verify.c b/src/t_cose_sign1_verify.c
+index a3fc221..da276c7 100644
+--- a/src/t_cose_sign1_verify.c
++++ b/src/t_cose_sign1_verify.c
+@@ -34,6 +34,11 @@ t_cose_sign1_verify_init(struct t_cose_sign1_verify_ctx *me,
+     t_cose_signature_verify_main_init(&(me->main_verifier));
+     t_cose_sign_add_verifier(&(me->me2),
+                        t_cose_signature_verify_from_main(&(me->main_verifier)));
++#ifndef T_COSE_DISABLE_ML_DSA
++    t_cose_signature_verify_mldsa_init(&(me->mldsa_verifier), option_flags);
++    t_cose_sign_add_verifier(&(me->me2),
++                     t_cose_signature_verify_from_mldsa(&(me->mldsa_verifier)));
++#endif
+ }
+ 
+ 
+@@ -48,6 +53,11 @@ t_cose_sign1_set_verification_key(struct t_cose_sign1_verify_ctx *me,
+     t_cose_signature_verify_main_set_key(&(me->main_verifier),
+                                          verification_key,
+                                          NULL_Q_USEFUL_BUF_C);
++#ifndef T_COSE_DISABLE_ML_DSA
++    t_cose_signature_verify_mldsa_set_key(&(me->mldsa_verifier),
++                                          verification_key,
++                                          NULL_Q_USEFUL_BUF_C);
++#endif
+ }
+ 
+ 
+diff --git a/src/t_cose_signature_sign_mldsa.c b/src/t_cose_signature_sign_mldsa.c
+new file mode 100644
+index 0000000..307befb
+--- /dev/null
++++ b/src/t_cose_signature_sign_mldsa.c
+@@ -0,0 +1,159 @@
++/*
++ * t_cose_signature_sign_mldsa.c
++ *
++ * Copyright (c) 2026, Infineon Technologies AG. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *
++ * See BSD-3-Clause license in README.md
++ */
++
++#ifndef T_COSE_DISABLE_ML_DSA
++
++#include "qcbor/qcbor_encode.h"
++#include "t_cose/t_cose_signature_sign_mldsa.h"
++#include "t_cose/t_cose_signature_sign.h"
++#include "t_cose/t_cose_common.h"
++#include "t_cose/t_cose_parameters.h"
++#include "t_cose_crypto.h"
++#include "t_cose_util.h"
++
++
++
++/** This is an implementation of \ref t_cose_signature_sign_headers_cb */
++static void
++t_cose_signature_sign_headers_mldsa_cb(struct t_cose_signature_sign   *me_x,
++                                       struct t_cose_parameter       **params)
++{
++    struct t_cose_signature_sign_mldsa *me =
++                                    (struct t_cose_signature_sign_mldsa *)me_x;
++
++    me->local_params[0]  = t_cose_param_make_alg_id(me->cose_algorithm_id);
++    if(!q_useful_buf_c_is_null(me->kid)) {
++        me->local_params[1] = t_cose_param_make_kid(me->kid);
++        me->local_params[0].next = &me->local_params[1];
++    }
++
++    *params = me->local_params;
++}
++
++
++/** This is an implementation of \ref t_cose_signature_sign_cb */
++static enum t_cose_err_t
++t_cose_signature_sign1_mldsa_cb(struct t_cose_signature_sign    *me_x,
++                                const struct t_cose_sign_inputs *sign_inputs,
++                                QCBOREncodeContext              *qcbor_encoder)
++{
++    struct t_cose_signature_sign_mldsa *me =
++                                     (struct t_cose_signature_sign_mldsa *)me_x;
++    enum t_cose_err_t           return_value;
++    struct q_useful_buf_c       tbs;
++    struct q_useful_buf_c       signature;
++    struct q_useful_buf         buffer_for_signature;
++
++    /* Serialize the TBS data into the auxiliary buffer. ML-DSA signs the
++     * full message, so the Sig_Structure must be serialized rather than
++     * hashed incrementally. If auxiliary_buffer.ptr is NULL this succeeds,
++     * computing the necessary size only.
++     */
++    return_value = create_tbs(sign_inputs, me->auxiliary_buffer, &tbs);
++    if (return_value == T_COSE_ERR_TOO_SMALL) {
++        /* Be a bit more specific about which buffer is too small */
++        return_value = T_COSE_ERR_AUXILIARY_BUFFER_SIZE;
++    }
++    if (return_value) {
++        goto Done;
++    }
++
++    /* Record how much buffer we actually used / would have used, so the
++     * caller can allocate an appropriately sized buffer.
++     */
++    me->auxiliary_buffer_size = tbs.len;
++
++    /* Check encoder state before QCBOREncode_OpenBytes() for sensible
++     * error reporting. */
++    return_value = qcbor_encode_error_to_t_cose_error(qcbor_encoder);
++    if(return_value != T_COSE_SUCCESS) {
++        goto Done;
++    }
++
++    QCBOREncode_OpenBytes(qcbor_encoder, &buffer_for_signature);
++
++    if (buffer_for_signature.ptr == NULL) {
++        /* Output size calculation. Only need signature size. */
++        signature.ptr = NULL;
++        return_value  = t_cose_crypto_sig_size(me->cose_algorithm_id,
++                                               me->signing_key,
++                                               &signature.len);
++    } else if (me->auxiliary_buffer.ptr == NULL) {
++        /* Without a real auxiliary buffer, we have nothing to sign. */
++        return_value = T_COSE_ERR_NEED_AUXILIARY_BUFFER;
++    } else {
++        /* Sign the full TBS bytes we just serialized. */
++        return_value = t_cose_crypto_sign_mldsa(me->cose_algorithm_id,
++                                                me->signing_key,
++                                                NULL,
++                                                tbs,
++                                                buffer_for_signature,
++                                                &signature);
++    }
++
++    QCBOREncode_CloseBytes(qcbor_encoder, signature.len);
++
++Done:
++    return return_value;
++}
++
++
++/** This is an implementation of \ref t_cose_signature_sign1_cb */
++static enum t_cose_err_t
++t_cose_signature_sign_mldsa_cb(struct t_cose_signature_sign  *me_x,
++                               struct t_cose_sign_inputs     *sign_inputs,
++                               QCBOREncodeContext            *qcbor_encoder)
++{
++#ifndef T_COSE_DISABLE_COSE_SIGN
++    struct t_cose_signature_sign_mldsa *me =
++                                     (struct t_cose_signature_sign_mldsa *)me_x;
++    enum t_cose_err_t           return_value;
++    struct t_cose_parameter    *parameters;
++
++    QCBOREncode_OpenArray(qcbor_encoder);
++
++    t_cose_signature_sign_headers_mldsa_cb(me_x, &parameters);
++    t_cose_params_append(&parameters, me->added_signer_params);
++    t_cose_headers_encode(qcbor_encoder,
++                          parameters,
++                          &sign_inputs->sign_protected);
++
++    return_value = t_cose_signature_sign1_mldsa_cb(me_x,
++                                                   sign_inputs,
++                                                   qcbor_encoder);
++
++    QCBOREncode_CloseArray(qcbor_encoder);
++
++    return return_value;
++
++#else /* !T_COSE_DISABLE_COSE_SIGN */
++
++    (void)me_x;
++    (void)sign_inputs;
++    (void)qcbor_encoder;
++
++    return T_COSE_ERR_UNSUPPORTED;
++#endif /* !T_COSE_DISABLE_COSE_SIGN */
++}
++
++
++void
++t_cose_signature_sign_mldsa_init(struct t_cose_signature_sign_mldsa *me,
++                                 int32_t                             cose_algorithm_id)
++{
++    memset(me, 0, sizeof(*me));
++    me->s.rs.ident        = RS_IDENT(TYPE_RS_SIGNER, 'D');
++    me->s.sign_cb         = t_cose_signature_sign_mldsa_cb;
++    me->s.sign1_cb        = t_cose_signature_sign1_mldsa_cb;
++    me->s.headers_cb      = t_cose_signature_sign_headers_mldsa_cb;
++    me->cose_algorithm_id = cose_algorithm_id;
++}
++
++#endif /* !T_COSE_DISABLE_ML_DSA */
+diff --git a/src/t_cose_signature_verify_mldsa.c b/src/t_cose_signature_verify_mldsa.c
+new file mode 100644
+index 0000000..54282ba
+--- /dev/null
++++ b/src/t_cose_signature_verify_mldsa.c
+@@ -0,0 +1,125 @@
++/*
++ * t_cose_signature_verify_mldsa.c
++ *
++ * Copyright (c) 2026, Infineon Technologies AG. All rights reserved.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *
++ * See BSD-3-Clause license in README.md
++ */
++
++#ifndef T_COSE_DISABLE_ML_DSA
++
++#include "qcbor/qcbor_decode.h"
++#include "qcbor/qcbor_spiffy_decode.h"
++#include "t_cose/t_cose_signature_verify_mldsa.h"
++#include "t_cose/t_cose_signature_verify.h"
++#include "t_cose/t_cose_parameters.h"
++#include "t_cose_util.h"
++#include "t_cose_crypto.h"
++
++
++/** This is an implementation of \ref t_cose_signature_verify1_cb. */
++static enum t_cose_err_t
++t_cose_signature_verify_mldsa_cb(struct t_cose_signature_verify *me_x,
++                                  const uint32_t                  option_flags,
++                                  const struct t_cose_sign_inputs *sign_inputs,
++                                  const struct t_cose_parameter  *parameter_list,
++                                  const struct q_useful_buf_c     signature)
++{
++    struct t_cose_signature_verify_mldsa *me =
++                          (struct t_cose_signature_verify_mldsa *)me_x;
++    int32_t                      cose_algorithm_id;
++    enum t_cose_err_t            return_value;
++    struct q_useful_buf_c        kid;
++    struct q_useful_buf_c        tbs;
++
++    /* --- Check the algorithm --- */
++    cose_algorithm_id = t_cose_param_find_alg_id_prot(parameter_list);
++    if(cose_algorithm_id == T_COSE_ALGORITHM_NONE) {
++        return_value = T_COSE_ERR_NO_ALG_ID;
++        goto Done;
++    }
++    if(!t_cose_alg_is_mldsa(cose_algorithm_id)) {
++        return_value = T_COSE_ERR_UNSUPPORTED_SIGNING_ALG;
++        goto Done;
++    }
++
++
++    /* --- Serialize the bytes to be verified --- */
++    /* ML-DSA verifies the full message, so serialize the Sig_structure
++     * rather than hashing it incrementally. create_tbs() supports a NULL
++     * auxiliary_buffer for size calculation mode.
++     */
++    return_value = create_tbs(sign_inputs,
++                              me->auxiliary_buffer,
++                             &tbs);
++    if (return_value == T_COSE_ERR_TOO_SMALL) {
++        /* Be specific about which buffer is too small */
++        return_value = T_COSE_ERR_AUXILIARY_BUFFER_SIZE;
++    }
++    if (return_value != T_COSE_SUCCESS) {
++        goto Done;
++    }
++
++    /* --- Record aux buf size --- */
++    if(me->auxiliary_buffer_size == SIZE_MAX || tbs.len > me->auxiliary_buffer_size) {
++        me->auxiliary_buffer_size = tbs.len;
++    }
++
++    if(option_flags & T_COSE_OPT_DECODE_ONLY) {
++        return_value = T_COSE_SUCCESS;
++        goto Done;
++    }
++
++    if(me->auxiliary_buffer.ptr == NULL) {
++        return_value = T_COSE_ERR_NEED_AUXILIARY_BUFFER;
++        goto Done;
++    }
++
++
++    /* --- Check kid --- */
++    /* Kid verification is not done in decode only mode. */
++    kid = t_cose_param_find_kid(parameter_list);
++    if(!q_useful_buf_c_is_null(me->verification_kid)) {
++        if(q_useful_buf_c_is_null(kid)) {
++            return T_COSE_ERR_NO_KID;
++        }
++        if(q_useful_buf_compare(kid, me->verification_kid)) {
++            return T_COSE_ERR_KID_UNMATCHED;
++        }
++    }
++
++    /* -- Verify the signature -- */
++    return_value = t_cose_crypto_verify_mldsa(cose_algorithm_id,
++                                              me->verification_key,
++                                              NULL,
++                                              tbs,
++                                              signature);
++
++Done:
++    return return_value;
++}
++
++
++
++
++/*
++ * Public function. See t_cose_signature_verify_mldsa.h
++ */
++void
++t_cose_signature_verify_mldsa_init(struct t_cose_signature_verify_mldsa *me,
++                                   uint32_t option_flags)
++{
++    memset(me, 0, sizeof(*me));
++    me->s.rs.ident   = RS_IDENT(TYPE_RS_VERIFIER, 'D');
++    me->s.verify_cb  = t_cose_signature_verify_mldsa_cb;
++    me->option_flags = option_flags;
++
++    /* Start with large (but NULL) auxiliary buffer.
++     * The Sig_Structure data will be serialized in it.
++     */
++    me->auxiliary_buffer.len = SIZE_MAX;
++}
++
++#endif /* !T_COSE_DISABLE_ML_DSA */

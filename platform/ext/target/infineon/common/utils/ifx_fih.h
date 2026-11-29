@@ -10,6 +10,7 @@
 #define IFX_FIH_H
 
 #include "aapcs_local.h"
+#include "coverity_check.h"
 #include "fih.h"
 
 #ifdef FIH_ENABLE_DOUBLE_VARS
@@ -31,6 +32,7 @@ uint64_t ifx_fih_to_aapcs_fih(fih_int x)
 {
     AAPCS_DUAL_U32_T ret;
     AAPCS_DUAL_U32_SET(ret, x.val, x.msk);
+    TFM_COVERITY_DEVIATE_LINE(INCONSISTENT_UNION_ACCESS, "Intentional type punning: AAPCS_DUAL_U32_T packs two 32-bit values into a 64-bit register pair")
     return ret.u64_val;
 }
 

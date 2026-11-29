@@ -569,6 +569,22 @@ static enum psa_attest_err_t attest_get_t_cose_algorithm(
             return PSA_ATTEST_ERR_GENERAL;
         }
 #endif /* T_COSE_ENABLE_AES_CMAC_128 */
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    } else if (PSA_KEY_TYPE_IS_ML_DSA(key_type)) {
+        switch (psa_get_key_bits(&attr)) {
+        case 44:
+            *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_44;
+            break;
+        case 65:
+            *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_65;
+            break;
+        case 87:
+            *cose_algorithm_id = T_COSE_ALGORITHM_ML_DSA_87;
+            break;
+        default:
+            return PSA_ATTEST_ERR_GENERAL;
+        }
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
     } else {
         VERBOSE_UNPRIV_RAW("Attestation: Unexpected key_type for TFM_BUILTIN_KEY_ID_IAK. Key storage may be corrupted!\n");
         return PSA_ATTEST_ERR_GENERAL;
@@ -627,6 +643,14 @@ static size_t attest_signature_tail_size(int32_t cose_algorithm_id)
         return 96;
     case T_COSE_ALGORITHM_ES512:
         return 132;
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    case T_COSE_ALGORITHM_ML_DSA_44:
+        return PSA_ML_DSA_SIGNATURE_SIZE(44);
+    case T_COSE_ALGORITHM_ML_DSA_65:
+        return PSA_ML_DSA_SIGNATURE_SIZE(65);
+    case T_COSE_ALGORITHM_ML_DSA_87:
+        return PSA_ML_DSA_SIGNATURE_SIZE(87);
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
     default:
         return 0;
     }

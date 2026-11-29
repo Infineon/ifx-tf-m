@@ -87,7 +87,7 @@ set(IFX_CRYPTOSUITE_LIB_PATH                "DOWNLOAD"   CACHE PATH      "Path t
 set(IFX_CRYPTOSUITE_GIT_REMOTE              "https://github.com/Infineon/crypto-suite-psc3.git" CACHE STRING "Infineon crypto-suite-psc3x8 Services Utils library repo URL")
 set(IFX_CRYPTOSUITE_VERSION                 "release-v6.1.2" CACHE STRING   "The version of Infineon crypto-suite-psc3x8 Services Utils library to use")
 
-set(IFX_BSP_DESIGN_FILE_VALID_NAMES         "flash;test;coverage")
+set(IFX_BSP_DESIGN_FILE_VALID_NAMES         "flash;flash_pqc;test;coverage")
 
 ################################### Drivers ####################################
 

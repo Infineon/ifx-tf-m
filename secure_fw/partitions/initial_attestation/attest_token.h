@@ -14,6 +14,7 @@
 #define __ATTEST_TOKEN_H__
 
 #include <stdint.h>
+#include "config_tfm.h"
 #include "qcbor/qcbor.h"
 #ifdef SYMMETRIC_INITIAL_ATTESTATION
 #include "t_cose/t_cose_mac_compute.h"
@@ -114,6 +115,9 @@ struct attest_token_encode_ctx {
     struct t_cose_mac_calculate_ctx  mac_ctx;
 #else
     struct t_cose_sign1_sign_ctx     signer_ctx;
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    uint8_t                          auxiliary_buffer[ATTEST_TBS_AUX_BUFFER_SIZE];
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
 #endif
 };
 

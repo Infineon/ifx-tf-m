@@ -62,6 +62,17 @@
 /* Do nothing, default settings will be used */
 #endif /* defined(IFX_MTB_SRF) */
 
+/* Defines whether Initial Attestation partition runs in privileged mode */
+#if defined(ATTEST_ASYM_KEY_TYPE_MLDSA)
+/* With ML-DSA attestation the token is created by TF-M instead of SE RT
+ * services, so the attestation partition reads the implementation ID from
+ * SFLASH itself. SFLASH access is restricted by the RRAM MPC that is configured
+ * by BootROM, so it cannot be granted as an unprivileged partition asset. */
+#define IFX_INITIAL_ATTESTATION_PRIVILEGED                  1
+#else /* defined(ATTEST_ASYM_KEY_TYPE_MLDSA) */
+/* Do nothing, default settings will be used */
+#endif /* defined(ATTEST_ASYM_KEY_TYPE_MLDSA) */
+
 /* Defines whether PSA RoT is protected via dynamic MPC isolation on L3 */
 #define IFX_PSA_ROT_MPC_DYNAMIC_ISOLATION                   0
 

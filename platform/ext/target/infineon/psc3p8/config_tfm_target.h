@@ -36,17 +36,6 @@
 #define SECURE_TEST_PARTITION_STACK_SIZE        0x1200
 #endif
 
-/* wolfCrypt PQC operations require a larger Crypto engine buffer. */
-#if IFX_WOLFCRYPTO_ENABLED
-#ifndef CRYPTO_ENGINE_BUF_SIZE
-#define CRYPTO_ENGINE_BUF_SIZE          0x8000
-#elif CRYPTO_ENGINE_BUF_SIZE < 0x8000
-#warning "CRYPTO_ENGINE_BUF_SIZE too small, increased to 0x8000"
-#undef CRYPTO_ENGINE_BUF_SIZE
-#define CRYPTO_ENGINE_BUF_SIZE          0x8000
-#endif
-#endif /* IFX_WOLFCRYPTO_ENABLED */
-
 /* The stack size of the TFM Platform Partition  */
 #ifndef PLATFORM_SP_STACK_SIZE
 #define PLATFORM_SP_STACK_SIZE          0x540

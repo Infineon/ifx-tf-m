@@ -180,7 +180,9 @@ set(CRYPTO_TFM_OPAQUE_KEYS_DRIVER       OFF         CACHE BOOL      "Whether to 
 
 set(TFM_PARTITION_INITIAL_ATTESTATION   OFF         CACHE BOOL      "Enable Initial Attestation partition")
 set(SYMMETRIC_INITIAL_ATTESTATION       OFF         CACHE BOOL      "Use symmetric crypto for inital attestation")
+set(ATTEST_ASYM_KEY_TYPE                "ECDSA"     CACHE STRING    "Asymmetric attestation key type: ECDSA or MLDSA")
 set(ATTEST_KEY_BITS                     256         CACHE STRING    "The size of the initial attestation key in bits")
+set(ATTEST_MLDSA_KEY_SIZE               65          CACHE STRING    "ML-DSA parameter set: 44, 65 or 87")
 set(PSA_INITIAL_ATTEST_MAX_TOKEN_SIZE   0x250       CACHE STRING    "The maximum possible size of a token")
 
 set(TFM_PARTITION_PLATFORM              OFF         CACHE BOOL      "Enable Platform partition")
@@ -227,6 +229,12 @@ set(TFM_SANITIZE                        OFF         CACHE STRING    "Enable a ru
 ########################## FIH #################################################
 
 set_property(CACHE TFM_FIH_PROFILE PROPERTY STRINGS "OFF;LOW;MEDIUM;HIGH")
+
+########################## Initial Attestation #################################
+
+set_property(CACHE ATTEST_KEY_BITS        PROPERTY STRINGS "256;384;521")
+set_property(CACHE ATTEST_ASYM_KEY_TYPE   PROPERTY STRINGS "ECDSA;MLDSA")
+set_property(CACHE ATTEST_MLDSA_KEY_SIZE  PROPERTY STRINGS "44;65;87")
 
 ########################## TF-M Runtime Sanitization ###########################
 

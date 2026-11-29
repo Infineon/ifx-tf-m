@@ -123,35 +123,4 @@
 #define SHARED_BOOT_MEASUREMENT_SIZE BOOT_TFM_SHARED_DATA_SIZE
 #define SHARED_BOOT_MEASUREMENT_LIMIT BOOT_TFM_SHARED_DATA_LIMIT
 
-/* Compile time check to verify that shared data region is not overlapping with
- * non-secure data areas.
- */
-#ifdef IFX_ARM_CLANG_LINKER_SCRIPT
-/* ARMClang linker has different syntax for bitwise operations (`or` instead
- * of `|`, `and` instead of `&`), so some macros are expended differently when
- * this file is included into ARMClang linker script which results in
- * preprocessor syntax error. Thus some checks are skipped for ARMClang linker
- * script. These checks are performed when this file is included into .c files,
- * so performing them additionally in linker script is redundant.
- */
-#else /* IFX_ARM_CLANG_LINKER_SCRIPT */
-#if IFX_CM33_NS_PRESENT
-#if (((BOOT_TFM_SHARED_DATA_BASE  >= IFX_CM33_NS_DATA_ADDR) && \
-      (BOOT_TFM_SHARED_DATA_BASE  <= IFX_CM33_NS_DATA_LIMIT)) || \
-     ((BOOT_TFM_SHARED_DATA_LIMIT >= IFX_CM33_NS_DATA_ADDR) && \
-      (BOOT_TFM_SHARED_DATA_LIMIT <= IFX_CM33_NS_DATA_LIMIT)))
-#error "Shared data area and CM33 non-secure data area is overlapping"
-#endif
-#endif
-
-#if IFX_CM55_NS_PRESENT
-#if (((BOOT_TFM_SHARED_DATA_BASE  >= IFX_CM55_NS_DATA_ADDR) && \
-      (BOOT_TFM_SHARED_DATA_BASE  <= IFX_CM55_NS_DATA_LIMIT)) || \
-     ((BOOT_TFM_SHARED_DATA_LIMIT >= IFX_CM55_NS_DATA_ADDR) && \
-      (BOOT_TFM_SHARED_DATA_LIMIT <= IFX_CM55_NS_DATA_LIMIT)))
-#error "Shared data area and CM55 non-secure data area is overlapping"
-#endif
-#endif
-#endif /* IFX_ARM_CLANG_LINKER_SCRIPT */
-
 #endif /* REGION_DEFS_H */

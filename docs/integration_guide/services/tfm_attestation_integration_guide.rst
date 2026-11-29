@@ -502,12 +502,19 @@ those flags. The list of flags are:
   on the value of this flag. Default value: OFF.
 - ``SYMMETRIC_INITIAL_ATTESTATION``: Select symmetric initial attestation.
   Default value: OFF.
+- ``ATTEST_ASYM_KEY_TYPE``: Select the asymmetric signature scheme used for
+  attestation when ``SYMMETRIC_INITIAL_ATTESTATION`` is OFF. Supported values
+  are ``ECDSA`` and ``MLDSA``. Default value: ``ECDSA``.
 - ``ATTEST_STACK_SIZE``- Defines the stack size of the Initial Attestation
   Partition. This value mainly depends on the build type(debug, release and
   minisizerel) and compiler.
   Default value: Depends on the profile.
 - ``ATTEST_KEY_BITS`` Defines the size of the initial attestation key, in bits.
-  Default value: 256.
+  Only used when ``ATTEST_ASYM_KEY_TYPE`` is ``ECDSA``. Supported values are
+  256, 384 and 521. Default value: 256.
+- ``ATTEST_MLDSA_KEY_SIZE`` Selects the ML-DSA parameter set used when
+  ``ATTEST_ASYM_KEY_TYPE`` is ``MLDSA``. Supported values are 44, 65 and 87.
+  Default value: 65.
 - ``PSA_INITIAL_ATTEST_MAX_TOKEN_SIZE`` Defines the maximum possible size of a
   token.
   Default value: 0x250.

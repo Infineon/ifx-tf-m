@@ -35,7 +35,7 @@ set(IFX_BSP_NS_EXCLUDE                      ".+/startup_cat1b_cm33\.c" # TFM use
 set(IFX_ABSTRACTION_RTOS_LIB_PATH        "DOWNLOAD" CACHE PATH "Path to Infineon abstraction RTOS library (or DOWNLOAD to fetch automatically)")
 set(IFX_ABSTRACTION_RTOS_LIB_GIT_REMOTE  "https://github.com/Infineon/abstraction-rtos.git" CACHE STRING "Infineon abstraction RTOS library repo URL")
 set(IFX_ABSTRACTION_RTOS_LIB_PATCH_DIR   "${IFX_COMMON_SOURCE_DIR}/libs/ifx_abs_rtos/patch" CACHE STRING "Path to abstraction RTOS library patches")
-set(IFX_ABSTRACTION_RTOS_LIB_VERSION     "release-v1.12.0" CACHE STRING "The version of Infineon abstraction RTOS library to use")
+set(IFX_ABSTRACTION_RTOS_LIB_VERSION     "release-v1.13.0" CACHE STRING "The version of Infineon abstraction RTOS library to use")
 
 ##################################### Common ###################################
 

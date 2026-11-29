@@ -22,6 +22,15 @@ void ifx_init_spm_peripherals(void)
         tfm_core_panic();
     }
 
+#if IFX_PSB3_BTSS_RELEASE_WORKAROUND
+    /* IMPROVEMENT: (TFM-4903) Remove once devices have SE RT Services >= 1.0.0.3987.
+     * BSP no longer releases BTSS (peripheral group 3) in SystemInit (DRIVERS-24823),
+     * but older SE RT Services write BTSS secure registers in ifx_se_enable()
+     * unconditionally, which raises an AHB error while BTSS is gated/in reset. */
+    (void)Cy_SysClk_PeriGroupSetSlaveCtl(3U, CY_SYSCLK_PERI_GROUP_SL_CTL2, 0x0U);
+    (void)Cy_SysClk_PeriGroupSetSlaveCtl(3U, CY_SYSCLK_PERI_GROUP_SL_CTL, 0xFFFFFFFFU);
+#endif /* IFX_PSB3_BTSS_RELEASE_WORKAROUND */
+
 #if IFX_UART_ENABLED
     /*
      * The SCB for UART initialization status is ignored, because configuration

@@ -94,6 +94,7 @@ static FIH_RET_TYPE(enum tfm_hal_status_t) ifx_cmse_check_address_range(uintptr_
     (void)perme;
 
     /* Check the permissions on the range.  */
+    TFM_COVERITY_DEVIATE_BLOCK(INCONSISTENT_UNION_ACCESS, "cmse_address_info_t is an ACLE union: TT result is stored via value and decoded via flags bit-fields")
     TFM_COVERITY_DEVIATE_BLOCK(MISRA_C_2023_Rule_16_3, "Return used as unconditional break statement, discuss with Coverity why this is flagged.")
     TFM_COVERITY_DEVIATE_BLOCK(MISRA_C_2023_Rule_16_1, "Same as above, return used as unconditional break statement")
     switch (flags & (~known_secure_level))
@@ -134,6 +135,7 @@ static FIH_RET_TYPE(enum tfm_hal_status_t) ifx_cmse_check_address_range(uintptr_
     }
     TFM_COVERITY_BLOCK_END(MISRA_C_2023_Rule_16_1)
     TFM_COVERITY_BLOCK_END(MISRA_C_2023_Rule_16_3)
+    TFM_COVERITY_BLOCK_END(INCONSISTENT_UNION_ACCESS)
 
     FIH_RET(TFM_HAL_ERROR_MEM_FAULT);
 }
@@ -178,9 +180,7 @@ FIH_RET_TYPE(enum tfm_hal_status_t) ifx_tz_memory_check(const ifx_partition_info
     (void)fih_delay();
     TFM_COVERITY_DEVIATE_LINE(MISRA_C_2023_Rule_10_1, "external macro IS_NS_AGENT_TZ interprets non-boolean type as a boolean")
     if (IS_NS_AGENT_TZ(p_info->p_ldinfo)) {
-        CONTROL_Type ctrl;
-        ctrl.w = __TZ_get_CONTROL_NS();
-        if (ctrl.b.nPRIV == 1U) {
+        if ((__TZ_get_CONTROL_NS() & CONTROL_nPRIV_Msk) != 0U) {
             flags |= (uint32_t)CMSE_MPU_UNPRIV;
         } else {
             flags &= ~(uint32_t)CMSE_MPU_UNPRIV;

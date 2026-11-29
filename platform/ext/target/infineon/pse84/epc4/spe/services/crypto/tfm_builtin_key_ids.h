@@ -13,6 +13,8 @@
 
 #include "psa/crypto.h"
 
+#include "config_tfm.h"
+
 /**
  * \brief The persistent key identifiers for TF-M builtin keys.
  *
@@ -38,10 +40,18 @@ enum tfm_builtin_key_id_t {
     TFM_BUILTIN_KEY_ID_DEVICE,
     TFM_BUILTIN_KEY_ID_ATTEST_PRIV,
     TFM_BUILTIN_KEY_ID_ATTEST_PUB,
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+    TFM_BUILTIN_KEY_ID_ATTEST_MLDSA_SEED,
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
     TFM_BUILTIN_KEY_ID_MAX
 };
 
 #define TFM_BUILTIN_KEY_ID_HUK TFM_BUILTIN_KEY_ID_MIN
+#ifdef ATTEST_ASYM_KEY_TYPE_MLDSA
+/* With ML-DSA the attestation key is the key pair expanded from the seed */
+#define TFM_BUILTIN_KEY_ID_IAK TFM_BUILTIN_KEY_ID_ATTEST_MLDSA_SEED
+#else /* ATTEST_ASYM_KEY_TYPE_MLDSA */
 #define TFM_BUILTIN_KEY_ID_IAK TFM_BUILTIN_KEY_ID_ATTEST_PUB
+#endif /* ATTEST_ASYM_KEY_TYPE_MLDSA */
 
 #endif /* TFM_BUILTIN_KEY_IDS_H */
